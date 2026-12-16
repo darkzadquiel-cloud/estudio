@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="Aplicación de repaso de verano 4° a 5° Básico (Currículum Chile) con funcionamiento sin conexión y retroalimentación educativa." />
+  <title>Repaso 4° a 5° Básico — Vacaciones Activas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Librería PDF.js para leer libros PDF localmente en el navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    /* Tipografía limpia y amigable sin depender de conexiones externas */
+    body {
+      font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Animaciones suaves para transiciones de tarjetas y vistas */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-view {
+      animation: fadeSlideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Estilo de botones de alternativas táctiles */
+    .option-card {
+      transition: all 0.18s ease;
+    }
+    .option-card:active {
+      transform: scale(0.99);
+    }
+
+    /* Barra de desplazamiento sutil */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-br from-sky-50 via-indigo-50/40 to-amber-50/40">
+
+  <!-- Barra Superior -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <button id="btnHomeLogo" class="flex items-center gap-3 text-left group focus:outline-none" title="Volver al inicio">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition-colors">
+          <!-- Icono Birrete / Libro SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">Repaso 4° a 5° Básico</h1>
+          <p class="text-xs text-slate-500 font-medium">Currículum Chile • Modo sin conexión</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <!-- Indicador de estado Offline-Ready -->
+        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="connectionText">Listo sin internet</span>
+        </span>
+        <button id="btnOfflineHelp" class="p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="¿Cómo usar sin internet?">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenedor Principal -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+
+    <!-- VISTA 1: INICIO / SELECCIÓN DE MATERIA -->
+    <section id="viewHome" class="animate-view space-y-6">
+      <!-- Bienvenida -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold tracking-wide uppercase">
+              Preparación para 5° Básico
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
+              ¡Hola, Paula! ¿Qué repasamos hoy?
+            </h2>
+            <p class="text-slate-600 text-sm sm:text-base max-w-2xl leading-relaxed">
+              Elige una asignatura de <strong>4° Básico</strong> y genera un cuestionario de <strong>15 preguntas</strong>. Al terminar recibirás tu nota del <strong>1.0 al 7.0</strong> y una explicación sencilla para que aprendas de cada paso.
+            </p>
+          </div>
+        </div>
+
+        <!-- Selección de 3 Materias Principales -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-7" id="subjectCards">
+          <!-- Tarjeta Historia -->
+          <button type="button" data-subject="historia" class="subject-btn group text-left p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/50 hover:bg-amber-50 hover:border-amber-400 transition-all focus:outline-none relative">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-sm">
+                <!-- Icono Globo / Mapa SVG -->
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <span class="check-badge hidden w-7 h-7 rounded-full bg-amber-500 text-white items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Historia y Geografía</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Mayas y Aztecas, América y líneas imaginarias, recursos naturales, autoridades de Chile y derechos del niño.
+            </p>
+          </button>
+
+          <!-- Tarjeta Matemática -->
+          <button type="button" data-subject="matematica" class="subject-btn group text-left p-5 rounded-2xl border-2 border-sky-200 bg-sky-50/50 hover:bg-sky-50 hover:border-sky-400 transition-all focus:outline-none relative">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center shadow-sm">
+                <!-- Icono Calculadora / Geometría SVG -->
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <span class="check-badge hidden w-7 h-7 rounded-full bg-sky-500 text-white items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Matemática</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Números hasta 10.000, multiplicación, división exacta, fracciones simples, figuras 3D, área, perímetro y horas.
+            </p>
+          </button>
+
+          <!-- Tarjeta Inglés -->
+          <button type="button" data-subject="ingles" class="subject-btn group text-left p-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50/50 hover:bg-emerald-50 hover:border-emerald-400 transition-all focus:outline-none relative">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+                <!-- Icono Idioma / Chat SVG -->
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                </svg>
+              </div>
+              <span class="check-badge hidden w-7 h-7 rounded-full bg-emerald-500 text-white items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">Inglés</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+              Vocabulario cotidiano, animales, casa, ropa, clima, verbos de acción, preposiciones (in/on/under) y Can/Can't.
+            </p>
+          </button>
+        </div>
+
+        <!-- Opción secundaria: Repaso Mixto + Botón Principal -->
+        <div class="mt-7 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <button type="button" data-subject="mixto" id="btnSelectMixto" class="subject-btn w-full sm:w-auto px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Desafío Mixto (5 de cada materia)</span>
+          </button>
+
+          <button type="button" id="btnStartQuiz" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-base shadow-md shadow-indigo-200 flex items-center justify-center gap-2.5 transition-all">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span id="btnStartLabel">Generar 15 Preguntas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SECCIÓN NUEVA: ANALIZADOR DE LIBROS PDF OFFLINE (RESUMEN + 20 PREGUNTAS) -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-purple-200/80 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-purple-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-xs font-bold uppercase tracking-wide mb-1">
+                Nuevo • Procesamiento 100% Local
+              </span>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">
+                Estudiar desde un Libro PDF o Guía
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+                Carga un libro PDF del curso (o un rango de páginas), genera un <strong>resumen automático</strong> sin internet y crea un cuestionario de <strong>20 preguntas</strong> basado en ese texto.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selector de archivo PDF y rango de páginas -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-purple-50/50 p-4 sm:p-5 rounded-2xl border border-purple-100">
+          <div class="md:col-span-6 space-y-1.5">
+            <label for="pdfFileInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">
+              1. Selecciona el archivo PDF del libro
+            </label>
+            <input type="file" id="pdfFileInput" accept="application/pdf" class="block w-full text-xs sm:text-sm text-slate-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer bg-white rounded-xl border border-slate-200 p-1" />
+          </div>
+
+          <div class="md:col-span-3 grid grid-cols-2 gap-2">
+            <div>
+              <label for="pdfStartPage" class="block text-xs font-bold text-slate-700">Desde pág.</label>
+              <input type="number" id="pdfStartPage" min="1" value="1" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:border-purple-500" />
+            </div>
+            <div>
+              <label for="pdfEndPage" class="block text-xs font-bold text-slate-700">Hasta pág.</label>
+              <input type="number" id="pdfEndPage" min="1" value="15" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:border-purple-500" />
+            </div>
+          </div>
+
+          <div class="md:col-span-3">
+            <button type="button" id="btnAnalyzePdf" disabled class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm shadow-xs transition-all flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+              </svg>
+              <span>Analizar y Resumir</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de estado de lectura PDF -->
+        <div id="pdfStatusBox" class="hidden p-4 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center gap-3 text-sm text-indigo-800 font-medium">
+          <span class="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin flex-shrink-0"></span>
+          <span id="pdfStatusText">Leyendo páginas del libro...</span>
+        </div>
+
+        <!-- Resultado del Resumen y Botón para 20 Preguntas -->
+        <div id="pdfResultPanel" class="hidden space-y-4 pt-2 animate-view">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 id="pdfDocTitle" class="text-base font-extrabold text-slate-800">Resumen del capítulo</h4>
+              <p id="pdfDocMeta" class="text-xs text-slate-500">Ideas principales extraídas automáticamente</p>
+            </div>
+            <button type="button" id="btnStartPdfQuiz" class="px-6 py-3 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              <span>Generar Cuestionario de 20 Preguntas</span>
+            </button>
+          </div>
+
+          <!-- Lista de puntos resumidos -->
+          <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/80 space-y-3 max-h-80 overflow-y-auto">
+            <div class="flex flex-wrap gap-1.5 pb-2 border-b border-slate-200/80" id="pdfKeywordsContainer"></div>
+            <ul id="pdfSummaryList" class="space-y-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed list-disc pl-5"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historial de Progreso Guardado Localmente -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-800">Notas de Paula</h3>
+              <p class="text-xs text-slate-500">Guardadas automáticamente en este dispositivo</p>
+            </div>
+          </div>
+          <button type="button" id="btnClearHistory" class="hidden text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-1.5 rounded-xl hover:bg-rose-50 transition-colors">
+            Borrar historial
+          </button>
+        </div>
+
+        <div id="historyContainer" class="space-y-2.5">
+          <!-- Se llena dinámicamente con JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: CUESTIONARIO DE 15 PREGUNTAS -->
+    <section id="viewQuiz" class="hidden animate-view space-y-5">
+      <!-- Barra superior del cuestionario -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="quizSubjectBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">
+              Materia
+            </span>
+            <span id="quizTopicBadge" class="hidden sm:inline-block px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+              Tema
+            </span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="quizCounter" class="text-sm font-bold text-slate-700">
+              Pregunta 1 de 15
+            </span>
+            <button type="button" id="btnQuitQuiz" class="text-xs font-semibold text-slate-400 hover:text-rose-600 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition-colors">
+              Salir
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+          <div id="quizProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 6.66%"></div>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Pregunta -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-6">
+        <div class="space-y-3">
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-500" id="quizStepLabel">
+            Paula, lee con calma y elige la mejor respuesta
+          </p>
+          <h2 id="quizQuestionText" class="text-xl sm:text-2xl font-bold text-slate-800 leading-snug">
+            Aquí aparecerá la pregunta...
+          </h2>
+          <!-- Apoyo visual opcional (ej. reloj, fracción o tabla simple en SVG) -->
+          <div id="quizVisualBox" class="hidden pt-2 flex justify-center"></div>
+        </div>
+
+        <!-- 4 Alternativas -->
+        <div id="quizOptionsList" class="grid grid-cols-1 gap-3.5">
+          <!-- Se generan dinámicamente -->
+        </div>
+
+        <!-- Navegación entre preguntas -->
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+          <button type="button" id="btnPrevQuestion" class="px-4 py-3 rounded-2xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-sm flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Anterior</span>
+          </button>
+
+          <div id="quizValidationHint" class="text-xs font-medium text-amber-600 hidden text-center">
+            Selecciona una alternativa para continuar
+          </div>
+
+          <button type="button" id="btnNextQuestion" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed transition-all">
+            <span id="btnNextText">Siguiente</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: RESULTADOS, NOTA CHILENA 1.0 A 7.0 Y RETROALIMENTACIÓN -->
+    <section id="viewResults" class="hidden animate-view space-y-6">
+      <!-- Tarjeta Principal de Calificación -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 text-center space-y-5">
+        <span id="resultSubjectLabel" class="inline-block px-3.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">
+          Resultado del Repaso
+        </span>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 py-2">
+          <!-- Círculo Nota Chilena -->
+          <div id="gradeCircle" class="w-32 h-32 rounded-3xl flex flex-col items-center justify-center border-4 shadow-inner bg-emerald-50 border-emerald-400 text-emerald-700">
+            <span class="text-xs font-bold uppercase tracking-wider opacity-80">Tu Nota</span>
+            <span id="resultGradeValue" class="text-4xl sm:text-5xl font-black tracking-tight">7.0</span>
+          </div>
+
+          <!-- Resumen Numérico -->
+          <div class="text-center sm:text-left space-y-2 max-w-md">
+            <h2 id="resultHeadline" class="text-2xl font-extrabold text-slate-800">
+              ¡Excelente trabajo, Paula!
+            </h2>
+            <p id="resultMessage" class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Paula, has demostrado un gran dominio de los contenidos de 4° básico.
+            </p>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+              <span id="resultCorrectCount" class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold">
+                15 correctas
+              </span>
+              <span id="resultWrongCount" class="px-3 py-1 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold">
+                0 por mejorar
+              </span>
+              <span class="px-3 py-1 rounded-xl bg-slate-100 text-slate-600 text-xs font-medium">
+                Escala Chile (60% exigencia)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botones de Acción Post-Evaluación -->
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-center gap-3">
+          <button type="button" id="btnRetrySameSubject" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Nuevas 15 preguntas de esta materia</span>
+          </button>
+          <button type="button" id="btnBackToHome" class="px-6 py-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition-all">
+            Elegir otra materia
+          </button>
+        </div>
+      </div>
+
+      <!-- Revisión Pedagógica Detallada -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-800">Revisión y Corrección Paso a Paso</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Paula, revisa por qué cada respuesta es correcta para seguir avanzando</p>
+          </div>
+
+          <!-- Filtros de revisión -->
+          <div class="inline-flex rounded-2xl bg-slate-100 p-1 self-start sm:self-auto">
+            <button type="button" id="filterWrongBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all">
+              Solo incorrectas
+            </button>
+            <button type="button" id="filterAllBtn" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-800 transition-all">
+              Todas (15)
+            </button>
+          </div>
+        </div>
+
+        <div id="reviewListContainer" class="space-y-4">
+          <!-- Tarjetas de retroalimentación generadas por JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal / Cuadro de Ayuda Uso Sin Internet y Confirmación de Borrado -->
+  <div id="modalOverlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4 animate-view">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-800">Uso 100% sin internet</h3>
+        <button type="button" id="modalCloseBtn" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modalBody" class="text-sm text-slate-600 space-y-2.5 leading-relaxed">
+        <p>Esta aplicación tiene todo su banco de preguntas de <strong>4° Básico (Chile)</strong> y su generador matemático guardados dentro de este mismo archivo.</p>
+        <p><strong>¿Cómo usarla en vacaciones sin Wi-Fi?</strong></p>
+        <ul class="list-disc pl-5 space-y-1 text-slate-600">
+          <li>Guarda este archivo HTML en la tablet, teléfono o computador de tu hija y ábrelo con Chrome, Safari o Edge.</li>
+          <li>En el menú del navegador puedes tocar <strong>"Agregar a pantalla de inicio"</strong> para que quede con icono directo como una app.</li>
+          <li>Funciona igual de rápido en la playa, el campo o en viaje sin señal.</li>
+        </ul>
+      </div>
+      <div id="modalActions" class="pt-2 flex justify-end gap-2">
+        <button type="button" id="modalConfirmBtn" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * BANCO DE PREGUNTAS OFFLINE - CURRÍCULUM NACIONAL DE CHILE (4° BÁSICO)
+     * Nivel estrictamente adaptado a niñas/os de 9-10 años pasando de 4° a 5° básico.
+     * Incluye explicaciones pedagógicas cercanas para cada error.
+     * ============================================================================
+     */
+
+    const QUESTION_BANK = {
+      historia: [
+        {
+          topic: "Civilización Maya",
+          question: "¿En qué región geográfica de América habitaron principalmente los antiguos mayas?",
+          options: [
+            "En Mesoamérica (sur de México, Guatemala, Belice y Honduras)",
+            "En la zona austral de Chile y Argentina (Patagonia)",
+            "En las islas del Caribe cercanas a Cuba únicamente",
+            "En la cordillera de los Andes, en Perú y Bolivia"
+          ],
+          correctIndex: 0,
+          explanation: "Los mayas vivieron en Mesoamérica, una región con selvas tropicales que abarca el sur de México y países de América Central como Guatemala y Belice. En los Andes vivieron los incas."
+        },
+        {
+          topic: "Civilización Maya",
+          question: "¿Qué técnica agrícola usaron los mayas para limpiar terrenos de selva antes de sembrar?",
+          options: [
+            "La técnica de tala y roza",
+            "Las chinampas flotantes sobre lagos",
+            "Los canales subterráneos de riego en el desierto",
+            "Los invernaderos de vidrio"
+          ],
+          correctIndex: 0,
+          explanation: "Como vivían en zonas selváticas, los mayas cortaban los árboles (tala) y quemaban la maleza (roza) para preparar la tierra y sembrar maíz, porotos y calabazas. Las chinampas eran de los aztecas."
+        },
+        {
+          topic: "Civilización Azteca",
+          question: "¿Cómo se llamaba la gran capital del Imperio Azteca construida sobre el lago Texcoco?",
+          options: [
+            "Tenochtitlán",
+            "Chichén Itzá",
+            "Cusco",
+            "Tikal"
+          ],
+          correctIndex: 0,
+          explanation: "Tenochtitlán fue la impresionante capital azteca fundada sobre un islote en el lago Texcoco (donde hoy está Ciudad de México). Chichén Itzá y Tikal eran ciudades mayas, y Cusco era inca."
+        },
+        {
+          topic: "Civilización Azteca",
+          question: "¿Qué eran las 'chinampas' creadas por los aztecas?",
+          options: [
+            "Islas artificiales hechas con troncos, cañas y barro para cultivar sobre el lago",
+            "Pirámides escalonadas usadas para observar las estrellas",
+            "Libros antiguos pintados sobre piel de venado",
+            "Armaduras de metal para los guerreros águila"
+          ],
+          correctIndex: 0,
+          explanation: "Como Tenochtitlán estaba rodeada de agua, los aztecas crearon las chinampas: verdaderas balsas fijas cubiertas de tierra fértil donde cosechaban verduras y flores todo el año."
+        },
+        {
+          topic: "Mayas y Aztecas",
+          question: "¿Cuál era el alimento principal y sagrado en la dieta de los mayas y los aztecas?",
+          options: [
+            "El maíz",
+            "El trigo",
+            "El arroz",
+            "La manzana"
+          ],
+          correctIndex: 0,
+          explanation: "El maíz era la base de la alimentación mesoamericana (con él hacían tortillas y tamales) e incluso aparecía en sus mitos sobre la creación de los seres humanos."
+        },
+        {
+          topic: "Mayas y Aztecas",
+          question: "¿Qué tipo de religión tenían tanto los mayas como los aztecas?",
+          options: [
+            "Politeísta, porque creían en muchos dioses ligados a la naturaleza",
+            "Monoteísta, porque creían en un solo dios",
+            "No tenían templos ni creencias religiosas",
+            "Creían únicamente en los animales domésticos"
+          ],
+          correctIndex: 0,
+          explanation: "Politeísta significa 'muchos dioses'. Mayas y aztecas adoraban a dioses del Sol, la lluvia (como Tláloc o Chaac) y el maíz, y construyeron grandes templos piramidales para honrarlos."
+        },
+        {
+          topic: "Civilización Maya",
+          question: "¿Qué importante avance matemático lograron los mayas antes que muchas otras culturas?",
+          options: [
+            "Crearon el concepto y símbolo del número cero",
+            "Inventaron la calculadora electrónica",
+            "Usaron los números romanos con letras",
+            "Dividieron la hora en 100 minutos"
+          ],
+          correctIndex: 0,
+          explanation: "Los mayas fueron grandes matemáticos y astrónomos: inventaron un sistema de puntos y rayas que incluía el número cero (representado con una conchita o semilla)."
+        },
+        {
+          topic: "Civilización Azteca",
+          question: "¿Qué institución educativa azteca estaba destinada a los hijos de los nobles para formar futuros gobernantes y sacerdotes?",
+          options: [
+            "El Calmécac",
+            "El Telpochcalli",
+            "El Juego de Pelota",
+            "El Mercado de Tlatelolco"
+          ],
+          correctIndex: 0,
+          explanation: "Los aztecas tenían escuelas obligatorias: el Calmécac era para los hijos de nobles (estudiaban historia, astronomía y gobierno) y el Telpochcalli era para los hijos del pueblo."
+        },
+        {
+          topic: "Geografía de América",
+          question: "¿En qué tres grandes regiones geográficas se divide el continente americano?",
+          options: [
+            "América del Norte, América Central y América del Sur",
+            "América del Este, América del Oeste y América Polar",
+            "América Andina, América Europea y América Caribeña",
+            "América Tropical, América Desértica y América Austral"
+          ],
+          correctIndex: 0,
+          explanation: "Por su forma alargada de norte a sur, nuestro continente se divide en América del Norte, América Central (más las islas del Caribe) y América del Sur, donde se ubica Chile."
+        },
+        {
+          topic: "Geografía de América",
+          question: "¿Qué océanos bañan las costas de América por el oeste y por el este?",
+          options: [
+            "Océano Pacífico al oeste y Océano Atlántico al este",
+            "Océano Índico al oeste y Océano Pacífico al este",
+            "Océano Atlántico al oeste y Océano Glacial Ártico al este",
+            "Océano Austral al oeste y Mar Mediterráneo al este"
+          ],
+          correctIndex: 0,
+          explanation: "Si miras un mapa de América, a la izquierda (oeste) está el Océano Pacífico —que baña toda la costa de Chile— y a la derecha (este) está el Océano Atlántico."
+        },
+        {
+          topic: "Líneas Imaginarias",
+          question: "¿Cómo se llama la línea imaginaria que divide a la Tierra en Hemisferio Norte y Hemisferio Sur?",
+          options: [
+            "Línea del Ecuador",
+            "Trópico de Capricornio",
+            "Círculo Polar Ártico",
+            "Meridiano de Greenwich"
+          ],
+          correctIndex: 0,
+          explanation: "La Línea del Ecuador es el paralelo 0° que rodea la Tierra por la mitad y la divide en Hemisferio Norte y Hemisferio Sur. Chile está en el Hemisferio Sur."
+        },
+        {
+          topic: "Líneas Imaginarias",
+          question: "¿Cuál de los siguientes trópicos cruza por el norte de Chile?",
+          options: [
+            "El Trópico de Capricornio",
+            "El Trópico de Cáncer",
+            "El Círculo Polar Ártico",
+            "La Línea del Ecuador"
+          ],
+          correctIndex: 0,
+          explanation: "El Trópico de Capricornio está en el Hemisferio Sur y pasa cerca de Antofagasta, en el norte de Chile. El Trópico de Cáncer está en el Hemisferio Norte."
+        },
+        {
+          topic: "Paisajes de América",
+          question: "¿Por qué América tiene tanta variedad de paisajes (selvas, desiertos, bosques fríos, glaciares)?",
+          options: [
+            "Porque se extiende de norte a sur por casi todas las zonas climáticas de la Tierra",
+            "Porque es el continente más pequeño del planeta",
+            "Porque no tiene cordilleras ni ríos importantes",
+            "Porque todo el continente está cerca de la Línea del Ecuador"
+          ],
+          correctIndex: 0,
+          explanation: "América va desde cerca del Polo Norte hasta muy cerca de la Antártida, pasando por zonas frías, templadas y cálidas, lo que crea paisajes muy diversos."
+        },
+        {
+          topic: "Recursos Naturales",
+          question: "¿Cuál de los siguientes es un recurso natural RENOVABLE?",
+          options: [
+            "Los bosques y los peces (si se cuidan y respetan sus tiempos de reproducción)",
+            "El cobre de las minas del norte de Chile",
+            "El petróleo y el gas natural",
+            "El carbón mineral"
+          ],
+          correctIndex: 0,
+          explanation: "Los recursos renovables (como árboles, plantas y animales) pueden volver a crecer o reproducirse si los usamos con responsabilidad. Los minerales como el cobre y el petróleo son no renovables."
+        },
+        {
+          topic: "Recursos Naturales",
+          question: "¿Qué significa usar los recursos naturales con 'desarrollo sostenible'?",
+          options: [
+            "Satisfacer nuestras necesidades de hoy sin destruir ni agotar los recursos para las futuras generaciones",
+            "Extraer todos los minerales y árboles lo más rápido posible",
+            "Dejar de usar completamente el agua, la luz y los alimentos",
+            "Comprar productos desechables todos los días"
+          ],
+          correctIndex: 0,
+          explanation: "El desarrollo sostenible busca un equilibrio: usar los recursos para vivir bien hoy, pero reciclando, reforestando y cuidando la naturaleza para los niños y adultos del futuro."
+        },
+        {
+          topic: "Recursos Naturales",
+          question: "¿Cuál es el principal recurso mineral que se extrae en Chile y se exporta al mundo?",
+          options: [
+            "El cobre",
+            "El diamante",
+            "El petróleo",
+            "El aluminio"
+          ],
+          correctIndex: 0,
+          explanation: "Chile es el mayor productor de cobre del mundo. Este metal es muy importante porque conduce la electricidad y se usa en cables, celulares y computadores."
+        },
+        {
+          topic: "Organización Política de Chile",
+          question: "¿Por qué decimos que Chile es una república democrática?",
+          options: [
+            "Porque los ciudadanos eligen a sus principales autoridades mediante votaciones libres y secretas",
+            "Porque gobierna un rey que hereda el trono de su familia",
+            "Porque una sola persona toma todas las leyes sin consultar a nadie",
+            "Porque no existen leyes ni tribunales de justicia"
+          ],
+          correctIndex: 0,
+          explanation: "En una democracia el poder viene de las personas, quienes votan para elegir autoridades como el Presidente, alcaldes, diputados y senadores."
+        },
+        {
+          topic: "Organización Política de Chile",
+          question: "¿Cuál de las siguientes autoridades de Chile es DESIGNADA por el Presidente y NO elegida por votación popular?",
+          options: [
+            "Los Ministros de Estado",
+            "Los Alcaldes de cada comuna",
+            "Los Diputados y Senadores",
+            "El Presidente de la República"
+          ],
+          correctIndex: 0,
+          explanation: "El Presidente, los alcaldes, concejales, diputados y senadores son elegidos por votación de los ciudadanos. En cambio, los Ministros son nombrados (designados) por el Presidente para ayudarle a gobernar."
+        },
+        {
+          topic: "Organización Política de Chile",
+          question: "¿Quién es la máxima autoridad de una comuna en Chile?",
+          options: [
+            "El Alcalde o la Alcaldesa",
+            "El Senador",
+            "El Ministro de Educación",
+            "El Juez de Policía Local"
+          ],
+          correctIndex: 0,
+          explanation: "Cada comuna en Chile tiene una Municipalidad dirigida por un Alcalde o Alcaldesa (junto al Concejo Municipal), encargados del aseo, parques, consultorios y actividades locales."
+        },
+        {
+          topic: "Poderes del Estado",
+          question: "¿Qué institución se encarga principalmente de crear, discutir y aprobar las leyes en Chile?",
+          options: [
+            "El Congreso Nacional (Diputados y Senadores)",
+            "Los Tribunales de Justicia",
+            "Las Municipalidades",
+            "Carabineros de Chile"
+          ],
+          correctIndex: 0,
+          explanation: "El Poder Legislativo está formado por el Congreso Nacional (Cámara de Diputados y Senado), donde se discuten y aprueban las leyes que rigen en todo Chile."
+        },
+        {
+          topic: "Derechos de los Niños",
+          question: "¿Qué establece la Convención sobre los Derechos del Niño respecto a la educación?",
+          options: [
+            "Que todos los niños y niñas tienen derecho a recibir educación gratuita y de calidad",
+            "Que solo pueden estudiar quienes vivan en la capital",
+            "Que los niños deben trabajar antes de ir a la escuela",
+            "Que estudiar es opcional solo si el niño tiene ganas"
+          ],
+          correctIndex: 0,
+          explanation: "Todos los niños y niñas tienen derecho a ir a la escuela y desarrollar sus talentos, y los adultos y el Estado deben asegurar que este derecho se cumpla."
+        },
+        {
+          topic: "Derechos y Deberes",
+          question: "Si tienes derecho a vivir en un medio ambiente limpio y sano, ¿qué deber ciudadano acompaña este derecho?",
+          options: [
+            "Botar la basura en su lugar, reciclar y cuidar las áreas verdes",
+            "Exigir que otros limpien mientras yo tiro papeles al suelo",
+            "Dejar las llaves de agua abiertas cuando no se usan",
+            "Arrancar las plantas de las plazas públicas"
+          ],
+          correctIndex: 0,
+          explanation: "Cada derecho viene acompañado de un deber o responsabilidad: para que todos disfrutemos de un entorno limpio, cada uno debe cuidarlo."
+        },
+        {
+          topic: "Participación Escolar",
+          question: "¿Para qué sirve elegir una Directiva de Curso en el colegio?",
+          options: [
+            "Para representar las ideas de los compañeros, organizar actividades y resolver problemas en grupo",
+            "Para que los elegidos no tengan que hacer tareas",
+            "Para castigar a los compañeros que sacan malas notas",
+            "Para reemplazar al profesor en todas las clases"
+          ],
+          correctIndex: 0,
+          explanation: "La Directiva de Curso es una forma de participación democrática en la escuela: los estudiantes eligen representantes para trabajar juntos por el bienestar del curso."
+        },
+        {
+          topic: "Civilización Maya",
+          question: "¿Cómo se organizaban políticamente los mayas?",
+          options: [
+            "En ciudades-Estado independientes, cada una con su propio gobernante",
+            "En un solo gran imperio gobernado desde una única capital",
+            "No tenían gobernantes ni leyes",
+            "Eran grupos nómades que cambiaban de lugar cada semana"
+          ],
+          correctIndex: 0,
+          explanation: "A diferencia de los aztecas o incas, los mayas nunca formaron un solo imperio unificado; vivían en ciudades-Estado independientes (como Palenque, Copán o Tikal) con sus propias leyes y gobernantes."
+        },
+        {
+          topic: "Geografía de América",
+          question: "¿Cuál es la gran cadena montañosa que recorre todo el oeste de América del Sur, pasando por Chile?",
+          options: [
+            "La Cordillera de los Andes",
+            "Las Montañas Rocosas",
+            "La Cordillera del Himalaya",
+            "Los Alpes"
+          ],
+          correctIndex: 0,
+          explanation: "La Cordillera de los Andes recorre el borde oeste de América del Sur (desde Venezuela hasta Chile y Argentina). Las Montañas Rocosas están en América del Norte."
+        }
+      ],
+
+      matematica: [
+        {
+          topic: "Valor Posicional",
+          question: "En el número 7.482, ¿qué valor representa el dígito 4?",
+          options: [
+            "400 (4 centenas)",
+            "4.000 (4 unidades de mil)",
+            "40 (4 decenas)",
+            "4 (4 unidades)"
+          ],
+          correctIndex: 0,
+          explanation: "Si ubicamos 7.482 en la tabla posicional: el 7 está en las unidades de mil (7.000), el 4 está en las centenas (400), el 8 en las decenas (80) y el 2 en las unidades (2)."
+        },
+        {
+          topic: "Comparación de Números",
+          question: "¿Cuál de los siguientes números es MAYOR que 5.690 pero MENOR que 5.750?",
+          options: [
+            "5.715",
+            "5.689",
+            "5.752",
+            "5.599"
+          ],
+          correctIndex: 0,
+          explanation: "5.715 es mayor que 5.690 (porque 7 centenas es mayor que 6 centenas) y menor que 5.750 (porque 15 es menor que 50)."
+        },
+        {
+          topic: "Descomposición Numérica",
+          question: "¿Qué número se forma con 6 unidades de mil + 3 centenas + 9 unidades?",
+          options: [
+            "6.309",
+            "6.390",
+            "6.039",
+            "639"
+          ],
+          correctIndex: 0,
+          explanation: "Tenemos 6.000 + 300 + 0 decenas + 9 = 6.309. ¡Ojo! Como no se mencionan decenas, se pone un 0 en el lugar de las decenas."
+        },
+        {
+          topic: "Fracciones",
+          question: "Sofía partió una pizza en 8 trozos iguales y se comió 3 trozos. ¿Qué fracción de la pizza se comió?",
+          options: [
+            "3/8 (tres octavos)",
+            "8/3 (ocho tercios)",
+            "3/5 (tres quintos)",
+            "1/8 (un octavo)"
+          ],
+          correctIndex: 0,
+          explanation: "En una fracción, el número de abajo (denominador) indica en cuántas partes iguales se dividió el total (8), y el número de arriba (numerador) cuántas partes se tomaron (3). Por eso es 3/8."
+        },
+        {
+          topic: "Comparación de Fracciones",
+          question: "¿Cuál de estas fracciones es MAYOR: 2/5 o 4/5?",
+          options: [
+            "4/5 es mayor que 2/5",
+            "2/5 es mayor que 4/5",
+            "Son exactamente iguales",
+            "No se pueden comparar"
+          ],
+          correctIndex: 0,
+          explanation: "Cuando dos fracciones tienen el mismo denominador (el número de abajo es 5 en ambas), es mayor la que tiene el numerador más grande: 4 pedazos de 5 es más que 2 pedazos de 5."
+        },
+        {
+          topic: "Fracciones",
+          question: "¿Qué fracción representa la MITAD de una barra de chocolate?",
+          options: [
+            "1/2",
+            "1/4",
+            "2/1",
+            "1/3"
+          ],
+          correctIndex: 0,
+          explanation: "1/2 (un medio) significa dividir algo en 2 partes iguales y tomar 1 parte, es decir, justo la mitad."
+        },
+        {
+          topic: "Cuerpos Geométricos (3D)",
+          question: "¿Cuántas caras cuadradas tiene en total un cubo (como un dado)?",
+          options: [
+            "6 caras",
+            "4 caras",
+            "8 caras",
+            "12 caras"
+          ],
+          correctIndex: 0,
+          explanation: "Un cubo tiene 6 caras cuadradas iguales (arriba, abajo y 4 alrededor), 8 vértices (esquinas) y 12 aristas (bordes)."
+        },
+        {
+          topic: "Vistas de Cuerpos 3D",
+          question: "Si miras un cilindro (como un tarro de conserva) exactamente desde ARRIBA, ¿qué figura plana ves?",
+          options: [
+            "Un círculo",
+            "Un triángulo",
+            "Un rectángulo",
+            "Un cuadrado"
+          ],
+          correctIndex: 0,
+          explanation: "Un cilindro tiene dos bases redondas. Si lo miras desde arriba o desde abajo ves un círculo; si lo miras de frente ves un rectángulo."
+        },
+        {
+          topic: "Simetría y Transformaciones",
+          question: "Cuando mueves una ficha de ajedrez en línea recta de un casillero a otro sin girarla ni cambiar su tamaño, ¿qué movimiento hiciste?",
+          options: [
+            "Una traslación",
+            "Una rotación (giro)",
+            "Una reflexión (espejo)",
+            "Una ampliación"
+          ],
+          correctIndex: 0,
+          explanation: "La traslación consiste en deslizar o mover una figura de un lugar a otro sin girarla ni deformarla."
+        },
+        {
+          topic: "Medición del Tiempo",
+          question: "Si una película empieza a las 16:15 horas y dura 1 hora y 30 minutos, ¿a qué hora termina?",
+          options: [
+            "A las 17:45 horas",
+            "A las 17:15 horas",
+            "A las 18:45 horas",
+            "A las 16:45 horas"
+          ],
+          correctIndex: 0,
+          explanation: "Sumamos primero 1 hora: 16:15 + 1 hora = 17:15. Luego sumamos 30 minutos: 15 + 30 = 45 minutos. Termina a las 17:45."
+        },
+        {
+          topic: "Unidades de Masa",
+          question: "La mamá de Lucas compró 1 kilogramo de pan. ¿A cuántos gramos equivale 1 kilogramo?",
+          options: [
+            "1.000 gramos",
+            "100 gramos",
+            "500 gramos",
+            "10 gramos"
+          ],
+          correctIndex: 0,
+          explanation: "El prefijo 'kilo' significa mil. Por lo tanto, 1 kilogramo (1 kg) siempre equivale a 1.000 gramos (1.000 g)."
+        },
+        {
+          topic: "Perímetro",
+          question: "Un jardín con forma de cuadrado mide 6 metros en cada lado. ¿Cuál es su perímetro?",
+          options: [
+            "24 metros",
+            "36 metros",
+            "12 metros",
+            "18 metros"
+          ],
+          correctIndex: 0,
+          explanation: "El perímetro es la suma de todos los bordes de una figura. Como el cuadrado tiene 4 lados iguales de 6 m: 6 + 6 + 6 + 6 = 24 metros (o 4 × 6 = 24 m)."
+        },
+        {
+          topic: "Área de Rectángulos",
+          question: "¿Cuál es el área de un rectángulo que mide 5 cm de largo y 3 cm de ancho?",
+          options: [
+            "15 cm²",
+            "16 cm²",
+            "8 cm²",
+            "30 cm²"
+          ],
+          correctIndex: 0,
+          explanation: "Para calcular el área (superficie interior) de un rectángulo multiplicamos largo × ancho: 5 cm × 3 cm = 15 cm². (16 cm sería el perímetro)."
+        },
+        {
+          topic: "Multiplicación",
+          question: "En una biblioteca hay 4 estantes y en cada estante caben 25 libros. ¿Cuántos libros hay en total?",
+          options: [
+            "100 libros",
+            "29 libros",
+            "80 libros",
+            "120 libros"
+          ],
+          correctIndex: 0,
+          explanation: "Multiplicamos 4 × 25. Puedes pensarlo así: 4 × 20 = 80 y 4 × 5 = 20; luego 80 + 20 = 100 libros en total."
+        },
+        {
+          topic: "División Exacta",
+          question: "Se quieren repartir 36 lápices en partes iguales entre 4 estuches. ¿Cuántos lápices van en cada estuche?",
+          options: [
+            "9 lápices",
+            "8 lápices",
+            "32 lápices",
+            "7 lápices"
+          ],
+          correctIndex: 0,
+          explanation: "Dividimos 36 ÷ 4. Nos preguntamos: ¿qué número multiplicado por 4 da 36? En la tabla del 4, 4 × 9 = 36. Van 9 lápices en cada estuche."
+        },
+        {
+          topic: "Ecuaciones Simples",
+          question: "¿Qué número falta en la siguiente igualdad para que sea verdadera?   18 + ___ = 30",
+          options: [
+            "12",
+            "48",
+            "22",
+            "14"
+          ],
+          correctIndex: 0,
+          explanation: "Para saber cuánto le falta a 18 para llegar a 30, restamos 30 - 18 = 12. Comprobamos: 18 + 12 = 30."
+        }
+      ],
+
+      ingles: [
+        {
+          topic: "Prepositions of Place",
+          question: "Look at the sentence: 'The cat is sleeping ___ the bed.' Si el gato está DEBAJO de la cama, ¿qué palabra falta?",
+          options: [
+            "under",
+            "on",
+            "in",
+            "next to"
+          ],
+          correctIndex: 0,
+          explanation: "'Under' significa debajo. 'On' es encima/sobre, 'in' es dentro y 'next to' es al lado de."
+        },
+        {
+          topic: "Prepositions of Place",
+          question: "'The pencil is ___ the pencil case.' (El lápiz está DENTRO del estuche). ¿Cuál es la preposición correcta?",
+          options: [
+            "in",
+            "under",
+            "behind",
+            "on"
+          ],
+          correctIndex: 0,
+          explanation: "Cuando un objeto está dentro de un contenedor (como una caja, mochila o estuche), usamos 'in'."
+        },
+        {
+          topic: "Can / Can't (Abilities)",
+          question: "Completa la oración sobre un pez: 'A fish ___ swim, but it ___ fly.'",
+          options: [
+            "can / can't",
+            "can't / can",
+            "can / can",
+            "is / isn't"
+          ],
+          correctIndex: 0,
+          explanation: "'Can' significa poder/saber hacer algo (un pez puede nadar: 'can swim') y 'can't' significa no poder (no puede volar: 'can't fly')."
+        },
+        {
+          topic: "There is / There are",
+          question: "¿Cómo se dice correctamente 'Hay tres manzanas sobre la mesa' en inglés?",
+          options: [
+            "There are three apples on the table.",
+            "There is three apples on the table.",
+            "There have three apples on the table.",
+            "It is three apples on the table."
+          ],
+          correctIndex: 0,
+          explanation: "Usamos 'There are' cuando hablamos de varios objetos en plural (three apples = tres manzanas). 'There is' se usa solo para 1 cosa (singular)."
+        },
+        {
+          topic: "There is / There are",
+          question: "Completa la oración: '___ a big dog in the garden.'",
+          options: [
+            "There is",
+            "There are",
+            "They are",
+            "We have"
+          ],
+          correctIndex: 0,
+          explanation: "Como 'a big dog' es un solo perro (singular), usamos 'There is' (Hay un perro grande en el jardín)."
+        },
+        {
+          topic: "Parts of the House",
+          question: "¿En qué parte de la casa ('room') cocinamos el almuerzo?",
+          options: [
+            "In the kitchen",
+            "In the bedroom",
+            "In the bathroom",
+            "In the garage"
+          ],
+          correctIndex: 0,
+          explanation: "'Kitchen' significa cocina. 'Bedroom' es dormitorio, 'bathroom' es baño y 'garage' es estacionamiento."
+        },
+        {
+          topic: "Weather & Seasons",
+          question: "Si hoy hace mucho calor y brilla el sol, ¿cómo describes el clima ('weather')?",
+          options: [
+            "It's sunny and hot.",
+            "It's snowy and cold.",
+            "It's rainy and windy.",
+            "It's cloudy and freezing."
+          ],
+          correctIndex: 0,
+          explanation: "'Sunny' significa soleado y 'hot' significa caluroso. 'Snowy' es nevado y 'rainy' es lluvioso."
+        },
+        {
+          topic: "Seasons of the Year",
+          question: "¿Cómo se dice 'Invierno' en inglés?",
+          options: [
+            "Winter",
+            "Summer",
+            "Spring",
+            "Autumn"
+          ],
+          correctIndex: 0,
+          explanation: "Las cuatro estaciones son: Spring (primavera), Summer (verano), Autumn/Fall (otoño) y Winter (invierno)."
+        },
+        {
+          topic: "Clothes Vocabulary",
+          question: "Cuando hace frío, te pones una chaqueta y zapatos. ¿Cómo se escribe 'zapatos' en inglés?",
+          options: [
+            "Shoes",
+            "T-shirt",
+            "Shorts",
+            "Hat"
+          ],
+          correctIndex: 0,
+          explanation: "'Shoes' son zapatos. 'T-shirt' es polera, 'shorts' son pantalones cortos y 'hat' es sombrero/gorro."
+        },
+        {
+          topic: "Action Verbs",
+          question: "¿Qué significa el verbo 'jump' en español?",
+          options: [
+            "Saltar",
+            "Dormir",
+            "Escribir",
+            "Cantar"
+          ],
+          correctIndex: 0,
+          explanation: "'Jump' significa saltar. Dormir es 'sleep', escribir es 'write' y cantar es 'sing'."
+        },
+        {
+          topic: "Action Verbs",
+          question: "'I like to ___ books in my free time.' ¿Qué verbo completa mejor la oración?",
+          options: [
+            "read",
+            "swim",
+            "eat",
+            "run"
+          ],
+          correctIndex: 0,
+          explanation: "'Read' significa leer ('Me gusta leer libros en mi tiempo libre'). 'Swim' es nadar, 'eat' es comer y 'run' es correr."
+        },
+        {
+          topic: "Food & Likes",
+          question: "Si NO te gusta el brócoli, ¿cómo lo dices en inglés?",
+          options: [
+            "I don't like broccoli.",
+            "I like broccoli.",
+            "I am broccoli.",
+            "I can broccoli."
+          ],
+          correctIndex: 0,
+          explanation: "Para decir que algo no te gusta se usa 'I don't like...'. Para decir que sí te gusta se usa 'I like...'."
+        },
+        {
+          topic: "Days of the Week",
+          question: "¿Qué día viene después de 'Monday' (lunes)?",
+          options: [
+            "Tuesday",
+            "Friday",
+            "Sunday",
+            "Thursday"
+          ],
+          correctIndex: 0,
+          explanation: "El orden de los días en inglés es: Monday (lunes), Tuesday (martes), Wednesday (miércoles), Thursday (jueves), Friday (viernes). ¡Ojo de no confundir Tuesday con Thursday!"
+        },
+        {
+          topic: "Numbers 1 - 100",
+          question: "¿Qué número es 'Forty-five' en inglés?",
+          options: [
+            "45",
+            "54",
+            "14",
+            "40"
+          ],
+          correctIndex: 0,
+          explanation: "'Forty' es 40 y 'five' es 5, así que 'forty-five' es 45. (54 sería 'fifty-four')."
+        },
+        {
+          topic: "Animals & Nature",
+          question: "Which animal lives in the ocean and has eight arms? (¿Qué animal vive en el océano y tiene 8 brazos?)",
+          options: [
+            "Octopus",
+            "Elephant",
+            "Giraffe",
+            "Rabbit"
+          ],
+          correctIndex: 0,
+          explanation: "'Octopus' significa pulpo en inglés. 'Elephant' es elefante, 'Giraffe' es jirafa y 'Rabbit' es conejo."
+        },
+        {
+          topic: "Body Parts",
+          question: "We use our ___ to listen to music. (Usamos nuestras ___ para escuchar música)",
+          options: [
+            "ears",
+            "eyes",
+            "knees",
+            "toes"
+          ],
+          correctIndex: 0,
+          explanation: "'Ears' significa orejas/oídos. 'Eyes' son ojos, 'knees' son rodillas y 'toes' son dedos de los pies."
+        }
+      ]
+    };
+
+    /**
+     * ============================================================================
+     * GENERADOR DINÁMICO DE EJERCICIOS DE MATEMÁTICA (NIVEL 4° BÁSICO CHILE)
+     * Genera problemas nuevos con números aleatorios en cada partida.
+     * ============================================================================
+     */
+    function generateDynamicMathQuestions() {
+      const dynamicQuestions = [];
+
+      // 1. Suma hasta 10.000
+      const num1 = Math.floor(Math.random() * 4200) + 1250;
+      const num2 = Math.floor(Math.random() * 3100) + 1120;
+      const suma = num1 + num2;
+      dynamicQuestions.push({
+        topic: "Adición hasta 10.000",
+        question: `¿Cuál es el resultado de sumar ${num1.toLocaleString("es-CL")} + ${num2.toLocaleString("es-CL")}?`,
+        options: [
+          suma.toLocaleString("es-CL"),
+          (suma + 100).toLocaleString("es-CL"),
+          (suma - 10).toLocaleString("es-CL"),
+          (suma + 1000).toLocaleString("es-CL")
+        ],
+        correctIndex: 0,
+        explanation: `Sumamos ordenando unidades, decenas, centenas y unidades de mil: ${num1.toLocaleString("es-CL")} + ${num2.toLocaleString("es-CL")} = ${suma.toLocaleString("es-CL")}.`
+      });
+
+      // 2. Multiplicación de 2 dígitos por 1 dígito
+      const factorA = Math.floor(Math.random() * 35) + 14;
+      const factorB = Math.floor(Math.random() * 6) + 3;
+      const producto = factorA * factorB;
+      dynamicQuestions.push({
+        topic: "Multiplicación",
+        question: `En cada caja hay ${factorA} lápices de colores. Si compras ${factorB} cajas iguales, ¿cuántos lápices tendrás en total?`,
+        options: [
+          `${producto} lápices`,
+          `${producto + factorB} lápices`,
+          `${producto - 10} lápices`,
+          `${factorA + factorB} lápices`
+        ],
+        correctIndex: 0,
+        explanation: `Cuando repetimos ${factorB} grupos de ${factorA} lápices, multiplicamos ${factorA} × ${factorB} = ${producto} lápices en total.`
+      });
+
+      // 3. División exacta básica (2 dígitos dividido por 1 dígito)
+      const divisor = Math.floor(Math.random() * 6) + 3;
+      const cociente = Math.floor(Math.random() * 7) + 4;
+      const dividendo = divisor * cociente;
+      dynamicQuestions.push({
+        topic: "División Exacta",
+        question: `Se quieren repartir ${dividendo} galletas en partes iguales dentro de ${divisor} bolsas. ¿Cuántas galletas van en cada bolsa?`,
+        options: [
+          `${cociente} galletas`,
+          `${cociente + 1} galletas`,
+          `${cociente - 1} galletas`,
+          `${dividendo - divisor} galletas`
+        ],
+        correctIndex: 0,
+        explanation: `Repartir en partes iguales es dividir: ${dividendo} ÷ ${divisor} = ${cociente}, porque ${divisor} × ${cociente} = ${dividendo}.`
+      });
+
+      // 4. Perímetro de un rectángulo
+      const largo = Math.floor(Math.random() * 7) + 6;
+      const ancho = Math.floor(Math.random() * 4) + 2;
+      const perimetro = 2 * (largo + ancho);
+      dynamicQuestions.push({
+        topic: "Perímetro",
+        question: `Una tarjeta rectangular mide ${largo} cm de largo y ${ancho} cm de ancho. ¿Cuánto mide su PERÍMETRO?`,
+        options: [
+          `${perimetro} cm`,
+          `${largo * ancho} cm`,
+          `${largo + ancho} cm`,
+          `${perimetro + 4} cm`
+        ],
+        correctIndex: 0,
+        explanation: `El perímetro es la suma de todos los bordes del rectángulo: ${largo} + ${ancho} + ${largo} + ${ancho} = ${perimetro} cm. (Multiplicar ${largo} × ${ancho} sería el área, no el perímetro).`
+      });
+
+      // 5. Vuelto con dinero chileno
+      const precio = (Math.floor(Math.random() * 14) + 5) * 100 + 50; // ej. $1.250
+      const pago = 2000;
+      const vuelto = pago - precio;
+      dynamicQuestions.push({
+        topic: "Problemas con Dinero",
+        question: `Camila compró un cuaderno que costó $${precio.toLocaleString("es-CL")} y pagó con un billete de $2.000. ¿Cuánto vuelto debe recibir?`,
+        options: [
+          `$${vuelto.toLocaleString("es-CL")}`,
+          `$${(vuelto + 100).toLocaleString("es-CL")}`,
+          `$${(vuelto - 50).toLocaleString("es-CL")}`,
+          `$${(precio - 1000).toLocaleString("es-CL")}`
+        ],
+        correctIndex: 0,
+        explanation: `Restamos el precio al billete con el que pagó: $2.000 - $${precio.toLocaleString("es-CL")} = $${vuelto.toLocaleString("es-CL")} de vuelto.`
+      });
+
+      return dynamicQuestions;
+    }
+
+    /**
+     * ============================================================================
+     * ESTADO GLOBAL Y CONTROLADORES DE LA APLICACIÓN
+     * ============================================================================
+     */
+    let selectedSubject = "historia";
+    let activeQuestions = [];
+    let currentIndex = 0;
+    let userSelections = [];
+    let reviewFilter = "wrong";
+
+    const SUBJECT_META = {
+      historia: {
+        label: "Historia y Geografía",
+        badgeClass: "bg-amber-100 text-amber-800",
+        ringClass: "border-amber-500 bg-amber-50 ring-2 ring-amber-200"
+      },
+      matematica: {
+        label: "Matemática",
+        badgeClass: "bg-sky-100 text-sky-800",
+        ringClass: "border-sky-500 bg-sky-50 ring-2 ring-sky-200"
+      },
+      ingles: {
+        label: "Inglés",
+        badgeClass: "bg-emerald-100 text-emerald-800",
+        ringClass: "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200"
+      },
+      mixto: {
+        label: "Desafío Mixto (Todas las materias)",
+        badgeClass: "bg-indigo-100 text-indigo-800",
+        ringClass: "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-200"
+      },
+      pdf: {
+        label: "Libro PDF del Curso (20 Preguntas)",
+        badgeClass: "bg-purple-100 text-purple-800",
+        ringClass: "border-purple-500 bg-purple-50 ring-2 ring-purple-200"
+      }
+    };
+
+    const STORAGE_KEY = "repaso_4to_5to_notas_v1";
+    let loadedPdfFile = null;
+    let generatedPdfQuestions = [];
+
+    // Configurar worker de PDF.js si está disponible
+    if (typeof pdfjsLib !== "undefined") {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    /**
+     * ============================================================================
+     * MOTOR OFFLINE DE ANÁLISIS DE PDF, RESUMEN EXTRACTIVO Y 20 PREGUNTAS
+     * ============================================================================
+     */
+    const SPANISH_STOPWORDS = new Set([
+      "para", "como", "pero", "sobre", "entre", "hasta", "desde", "donde", "cuando",
+      "quien", "cual", "cuales", "estos", "estas", "aquel", "aquella", "todos", "todas",
+      "otros", "otras", "mismo", "misma", "también", "tambien", "ademas", "además",
+      "porque", "aunque", "según", "segun", "mediante", "durante", "hacia", "cada",
+      "muy", "más", "mas", "menos", "solo", "sólo", "puede", "pueden", "ser", "son",
+      "era", "eran", "fue", "fueron", "tiene", "tienen", "hacer", "hace", "esta", "está",
+      "están", "estan", "este", "esto", "esa", "ese", "eso", "las", "los", "una", "uno",
+      "unos", "unas", "del", "con", "por", "sin", "sus", "les", "nos", "que", "qué"
+    ]);
+
+    function cleanExtractedText(rawText) {
+      return rawText
+        .replace(/-\s+/g, "") // Unir palabras cortadas por guion al final de línea
+        .replace(/\s+/g, " ")
+        .replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, "$1. $2")
+        .trim();
+    }
+
+    function splitIntoValidSentences(text) {
+      const rawSentences = text.split(/(?<=[.!?])\s+/);
+      return rawSentences
+        .map((s) => s.trim())
+        .filter((s) => {
+          const words = s.split(/\s+/);
+          // Filtrar encabezados cortos, números de página o líneas basura
+          return (
+            words.length >= 8 &&
+            words.length <= 42 &&
+            /[a-záéíóúñ]{4,}/i.test(s) &&
+            !/^(unidad|lección|leccion|página|pagina|actividad|observa|responde|comenta)\b/i.test(s)
+          );
+        });
+    }
+
+    function analyzeTextAndBuildSummary(fullText) {
+      const cleaned = cleanExtractedText(fullText);
+      const sentences = splitIntoValidSentences(cleaned);
+
+      // Calcular frecuencia de palabras clave (TF simple)
+      const freqMap = {};
+      const allWords = cleaned.toLowerCase().match(/[a-záéíóúñ]{4,}/g) || [];
+      allWords.forEach((w) => {
+        if (!SPANISH_STOPWORDS.has(w)) {
+          freqMap[w] = (freqMap[w] || 0) + 1;
+        }
+      });
+
+      const topKeywords = Object.entries(freqMap)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12)
+        .map(([word]) => word);
+
+      // Puntuar cada oración según densidad de palabras clave y presencia de definiciones
+      const scoredSentences = sentences.map((sentence, idx) => {
+        const words = sentence.toLowerCase().match(/[a-záéíóúñ]{4,}/g) || [];
+        let score = 0;
+        words.forEach((w) => {
+          if (freqMap[w]) score += freqMap[w];
+        });
+        // Bonus si la oración parece una definición o explicación escolar
+        if (/\b(es|son|significa|consiste|permite|llama|denominan|caracteriza|produce)\b/i.test(sentence)) {
+          score *= 1.35;
+        }
+        return { sentence, score: score / Math.sqrt(words.length || 1), idx };
+      });
+
+      // Elegir las 8 mejores oraciones manteniendo el orden del libro para el resumen
+      const summaryItems = [...scoredSentences]
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 8)
+        .sort((a, b) => a.idx - b.idx)
+        .map((item) => item.sentence);
+
+      return { sentences: scoredSentences, topKeywords, summaryItems, freqMap };
+    }
+
+    function generate20QuestionsFromAnalysis(analysis, docName) {
+      const { sentences, freqMap } = analysis;
+      const candidateWordsPool = Object.keys(freqMap).filter((w) => w.length >= 5);
+      const questions = [];
+
+      // Ordenar oraciones por relevancia pedagógica
+      const ranked = [...sentences].sort((a, b) => b.score - a.score);
+
+      for (let i = 0; i < ranked.length && questions.length < 20; i++) {
+        const { sentence } = ranked[i];
+        // Buscar una palabra clave importante dentro de esta oración para ocultarla
+        const wordsInSentence = sentence.match(/\b[A-Za-zÁÉÍÓÚáéíóúÑñ]{5,}\b/g) || [];
+        const validTargets = wordsInSentence.filter(
+          (w) => !SPANISH_STOPWORDS.has(w.toLowerCase()) && freqMap[w.toLowerCase()] >= 1
+        );
+
+        if (validTargets.length === 0) continue;
+
+        // Elegir la palabra más representativa de la oración
+        validTargets.sort((a, b) => (freqMap[b.toLowerCase()] || 0) - (freqMap[a.toLowerCase()] || 0));
+        const targetWord = validTargets[0];
+
+        // Reemplazar solo la primera aparición de la palabra clave por un espacio en blanco
+        const regex = new RegExp(`\\b${targetWord}\\b`);
+        const maskedSentence = sentence.replace(regex, "________");
+        if (maskedSentence === sentence) continue;
+
+        // Construir 3 distractores plausibles del mismo texto (o palabras escolares si faltan)
+        const distractors = shuffle(
+          candidateWordsPool.filter(
+            (w) =>
+              w.toLowerCase() !== targetWord.toLowerCase() &&
+              !sentence.toLowerCase().includes(w.toLowerCase())
+          )
+        )
+          .slice(0, 3)
+          .map((w) =>
+            targetWord[0] === targetWord[0].toUpperCase()
+              ? w.charAt(0).toUpperCase() + w.slice(1)
+              : w
+          );
+
+        const fallbackWords = ["naturaleza", "historia", "sociedad", "territorio", "proceso", "sistema", "elemento", "función"];
+        while (distractors.length < 3) {
+          const fb = fallbackWords[distractors.length];
+          if (fb.toLowerCase() !== targetWord.toLowerCase() && !distractors.includes(fb)) {
+            distractors.push(fb);
+          } else {
+            distractors.push("concepto " + (distractors.length + 1));
+          }
+        }
+
+        const options = [targetWord, ...distractors];
+
+        questions.push({
+          topic: `Lectura: ${docName}`,
+          subjectName: "Libro PDF",
+          question: `Según lo estudiado en el texto, completa la idea:\n"${maskedSentence}"`,
+          options,
+          correctIndex: 0,
+          explanation: `En el libro se explica textualmente: "${sentence}"`
+        });
+      }
+
+      // Si el fragmento de PDF era muy corto y faltaron preguntas para llegar a 20, completar con comprensión de afirmaciones del resumen
+      let extraIdx = 0;
+      while (questions.length < 20 && ranked.length > 0) {
+        const item = ranked[extraIdx % ranked.length];
+        extraIdx++;
+        const otherSentences = shuffle(ranked.filter((r) => r.idx !== item.idx)).slice(0, 3);
+        if (otherSentences.length < 3) break;
+
+        const targetKeyword = (item.sentence.match(/\b[a-záéíóúñ]{6,}\b/i) || ["el tema"])[0].toLowerCase();
+        questions.push({
+          topic: `Comprensión del Libro`,
+          subjectName: "Libro PDF",
+          question: `¿Cuál de las siguientes afirmaciones corresponde correctamente a lo que enseña el libro sobre "${targetKeyword}"?`,
+          options: [
+            item.sentence,
+            otherSentences[0].sentence.replace(/\bno\b/gi, "siempre") + " (afirmación de otro tema)",
+            "Ninguna de las ideas anteriores aparece mencionada en el capítulo leído.",
+            "El texto indica exactamente lo contrario a lo explicado en esta unidad."
+          ],
+          correctIndex: 0,
+          explanation: `Esta idea aparece directamente en el libro analizado: "${item.sentence}"`
+        });
+      }
+
+      return questions.slice(0, 20);
+    }
+
+    async function processUploadedPdf() {
+      if (!loadedPdfFile) return;
+
+      const statusBox = document.getElementById("pdfStatusBox");
+      const statusText = document.getElementById("pdfStatusText");
+      const resultPanel = document.getElementById("pdfResultPanel");
+      const btnAnalyze = document.getElementById("btnAnalyzePdf");
+
+      const startPage = Math.max(1, parseInt(document.getElementById("pdfStartPage").value, 10) || 1);
+      const requestedEnd = Math.max(startPage, parseInt(document.getElementById("pdfEndPage").value, 10) || startPage + 10);
+
+      statusBox.classList.remove("hidden");
+      resultPanel.classList.add("hidden");
+      btnAnalyze.disabled = true;
+
+      try {
+        if (typeof pdfjsLib === "undefined") {
+          throw new Error("El lector PDF aún está cargando. Verifica tu conexión la primera vez o recarga la página.");
+        }
+
+        const arrayBuffer = await loadedPdfFile.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const totalPages = pdfDoc.numPages;
+        const finalEnd = Math.min(totalPages, requestedEnd);
+
+        if (startPage > totalPages) {
+          throw new Error(`El libro tiene ${totalPages} páginas. Elige una página inicial menor.`);
+        }
+
+        let extractedFullText = "";
+        for (let pageNum = startPage; pageNum <= finalEnd; pageNum++) {
+          statusText.textContent = `Leyendo página ${pageNum} de ${finalEnd} (Total del libro: ${totalPages} págs.)...`;
+          const page = await pdfDoc.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          const pageText = textContent.items.map((item) => item.str).join(" ");
+          extractedFullText += " " + pageText;
+        }
+
+        if (extractedFullText.trim().length < 250) {
+          throw new Error("No se encontró suficiente texto seleccionable en esas páginas (puede ser un PDF escaneado como imagen). Prueba con otro rango de páginas.");
+        }
+
+        statusText.textContent = "Generando resumen y preparando las 20 preguntas...";
+        const cleanFileName = loadedPdfFile.name.replace(/\.pdf$/i, "");
+        const analysis = analyzeTextAndBuildSummary(extractedFullText);
+        generatedPdfQuestions = generate20QuestionsFromAnalysis(analysis, cleanFileName);
+
+        if (generatedPdfQuestions.length < 5) {
+          throw new Error("El rango elegido tiene muy pocas oraciones completas. Intenta analizar un rango un poco más amplio (por ejemplo 10 a 15 páginas).");
+        }
+
+        // Mostrar resumen en pantalla
+        document.getElementById("pdfDocTitle").textContent = `Resumen: ${cleanFileName} (Págs. ${startPage} a ${finalEnd})`;
+        document.getElementById("pdfDocMeta").textContent = `${generatedPdfQuestions.length} preguntas listas para practicar • ${analysis.sentences.length} ideas analizadas`;
+
+        const kwContainer = document.getElementById("pdfKeywordsContainer");
+        kwContainer.innerHTML =
+          `<span class="text-xs font-bold text-slate-500 mr-1 self-center">Conceptos clave:</span>` +
+          analysis.topKeywords
+            .map(
+              (kw) =>
+                `<span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs font-semibold">${kw}</span>`
+            )
+            .join("");
+
+        const summaryList = document.getElementById("pdfSummaryList");
+        summaryList.innerHTML = analysis.summaryItems
+          .map((item) => `<li>${item}</li>`)
+          .join("");
+
+        document.getElementById("btnStartPdfQuiz").querySelector("span").textContent =
+          `Generar Cuestionario de ${generatedPdfQuestions.length} Preguntas`;
+
+        statusBox.classList.add("hidden");
+        resultPanel.classList.remove("hidden");
+      } catch (err) {
+        statusBox.classList.add("hidden");
+        showCustomModal({
+          title: "No se pudo analizar el PDF",
+          htmlContent: `<p>${err.message}</p>`,
+          confirmText: "Entendido"
+        });
+      } finally {
+        btnAnalyze.disabled = false;
+      }
+    }
+
+    // Mezcla aleatoria Fisher-Yates
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function switchView(viewId) {
+      ["viewHome", "viewQuiz", "viewResults"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
+      const target = document.getElementById(viewId);
+      if (target) {
+        target.classList.remove("hidden");
+        target.classList.remove("animate-view");
+        void target.offsetWidth;
+        target.classList.add("animate-view");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function handleSubjectSelection(subjectKey) {
+      selectedSubject = subjectKey;
+
+      document.querySelectorAll(".subject-btn").forEach((btn) => {
+        const key = btn.getAttribute("data-subject");
+        const badge = btn.querySelector(".check-badge");
+
+        btn.classList.remove(
+          "border-amber-500", "bg-amber-50", "ring-2", "ring-amber-200",
+          "border-sky-500", "bg-sky-50", "ring-sky-200",
+          "border-emerald-500", "bg-emerald-50", "ring-emerald-200",
+          "border-indigo-500", "bg-indigo-50", "ring-indigo-200"
+        );
+
+        if (key === subjectKey && SUBJECT_META[key]) {
+          const classes = SUBJECT_META[key].ringClass.split(" ");
+          btn.classList.add(...classes);
+          if (badge) {
+            badge.classList.remove("hidden");
+            badge.classList.add("flex");
+          }
+        } else if (badge) {
+          badge.classList.add("hidden");
+          badge.classList.remove("flex");
+        }
+      });
+
+      const startLabel = document.getElementById("btnStartLabel");
+      if (startLabel && SUBJECT_META[subjectKey]) {
+        startLabel.textContent = `Generar 15 Preguntas de ${SUBJECT_META[subjectKey].label}`;
+      }
+    }
+
+    function startQuiz() {
+      const subjectKey = selectedSubject || "historia";
+      let rawPool = [];
+
+      if (subjectKey === "mixto") {
+        const hist = shuffle(QUESTION_BANK.historia).slice(0, 5).map((q) => ({ ...q, subjectName: "Historia" }));
+        const math = shuffle([...QUESTION_BANK.matematica, ...generateDynamicMathQuestions()]).slice(0, 5).map((q) => ({ ...q, subjectName: "Matemática" }));
+        const eng = shuffle(QUESTION_BANK.ingles).slice(0, 5).map((q) => ({ ...q, subjectName: "Inglés" }));
+        rawPool = shuffle([...hist, ...math, ...eng]);
+      } else if (subjectKey === "matematica") {
+        const combined = [...QUESTION_BANK.matematica, ...generateDynamicMathQuestions()];
+        rawPool = shuffle(combined).slice(0, 15).map((q) => ({ ...q, subjectName: "Matemática" }));
+      } else if (subjectKey === "pdf") {
+        rawPool = shuffle(generatedPdfQuestions).slice(0, 20).map((q) => ({
+          ...q,
+          subjectName: "Libro PDF"
+        }));
+      } else {
+        rawPool = shuffle(QUESTION_BANK[subjectKey]).slice(0, 15).map((q) => ({
+          ...q,
+          subjectName: SUBJECT_META[subjectKey].label
+        }));
+      }
+
+      // Mezclar las 4 alternativas de cada pregunta
+      activeQuestions = rawPool.map((item) => {
+        const correctText = item.options[item.correctIndex];
+        const shuffledOptions = shuffle(item.options);
+        return {
+          ...item,
+          options: shuffledOptions,
+          correctIndex: shuffledOptions.indexOf(correctText)
+        };
+      });
+
+      currentIndex = 0;
+      userSelections = new Array(activeQuestions.length).fill(null);
+
+      const subjectBadge = document.getElementById("quizSubjectBadge");
+      const meta = SUBJECT_META[subjectKey] || SUBJECT_META.historia;
+      subjectBadge.textContent = meta.label;
+      subjectBadge.className = `px-3 py-1 rounded-full text-xs font-bold ${meta.badgeClass}`;
+
+      switchView("viewQuiz");
+      renderCurrentQuestion();
+    }
+
+    function renderCurrentQuestion() {
+      const q = activeQuestions[currentIndex];
+      if (!q) return;
+
+      const total = activeQuestions.length;
+      document.getElementById("quizCounter").textContent = `Pregunta ${currentIndex + 1} de ${total}`;
+      document.getElementById("quizProgressBar").style.width = `${((currentIndex + 1) / total) * 100}%`;
+      document.getElementById("quizTopicBadge").textContent = q.topic || q.subjectName;
+      document.getElementById("quizQuestionText").textContent = q.question;
+      document.getElementById("quizValidationHint").classList.add("hidden");
+
+      const letters = ["A", "B", "C", "D"];
+      const optionsList = document.getElementById("quizOptionsList");
+      optionsList.innerHTML = "";
+
+      q.options.forEach((optText, idx) => {
+        const isSelected = userSelections[currentIndex] === idx;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `option-card w-full text-left p-4 rounded-2xl border-2 flex items-center gap-3.5 focus:outline-none ${
+          isSelected
+            ? "border-indigo-600 bg-indigo-50/80 shadow-xs"
+            : "border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/70"
+        }`;
+
+        btn.innerHTML = `
+          <span class="w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center font-extrabold text-sm ${
+            isSelected ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
+          }">
+            ${letters[idx]}
+          </span>
+          <span class="text-sm sm:text-base font-semibold ${isSelected ? "text-indigo-950" : "text-slate-700"}">
+            ${optText}
+          </span>
+        `;
+
+        btn.addEventListener("click", () => {
+          userSelections[currentIndex] = idx;
+          renderCurrentQuestion();
+        });
+
+        optionsList.appendChild(btn);
+      });
+
+      document.getElementById("btnPrevQuestion").disabled = currentIndex === 0;
+      const nextBtn = document.getElementById("btnNextQuestion");
+      nextBtn.disabled = userSelections[currentIndex] === null;
+      document.getElementById("btnNextText").textContent =
+        currentIndex === total - 1 ? "Terminar y ver nota" : "Siguiente";
+    }
+
+    function calculateChileanGrade(correct, total) {
+      const passingScore = total * 0.6;
+      let grade = 1.0;
+      if (correct < passingScore) {
+        grade = 1.0 + 3.0 * (correct / passingScore);
+      } else {
+        grade = 4.0 + 3.0 * ((correct - passingScore) / (total - passingScore));
+      }
+      return Math.min(7.0, Math.max(1.0, Math.round(grade * 10) / 10));
+    }
+
+    function finishQuiz() {
+      const total = activeQuestions.length;
+      let correctCount = 0;
+
+      activeQuestions.forEach((q, idx) => {
+        if (userSelections[idx] === q.correctIndex) {
+          correctCount++;
+        }
+      });
+
+      const wrongCount = total - correctCount;
+      const grade = calculateChileanGrade(correctCount, total);
+      const gradeStr = grade.toFixed(1);
+      const meta = SUBJECT_META[selectedSubject] || SUBJECT_META.historia;
+
+      saveResultToHistory({
+        date: new Date().toLocaleDateString("es-CL", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }),
+        subject: meta.label,
+        correct: correctCount,
+        total,
+        grade: gradeStr
+      });
+
+      document.getElementById("resultSubjectLabel").textContent = `Resultado • ${meta.label}`;
+      document.getElementById("resultGradeValue").textContent = gradeStr;
+      document.getElementById("resultCorrectCount").textContent = `${correctCount} correctas`;
+      document.getElementById("resultWrongCount").textContent = `${wrongCount} por mejorar`;
+
+      const retryBtnSpan = document.getElementById("btnRetrySameSubject").querySelector("span");
+      if (retryBtnSpan) {
+        retryBtnSpan.textContent = `Nuevas ${total} preguntas de esta materia`;
+      }
+
+      const circle = document.getElementById("gradeCircle");
+      const headline = document.getElementById("resultHeadline");
+      const message = document.getElementById("resultMessage");
+
+      if (grade >= 6.0) {
+        circle.className = "w-32 h-32 rounded-3xl flex flex-col items-center justify-center border-4 shadow-inner bg-emerald-50 border-emerald-400 text-emerald-700";
+        headline.textContent = "¡Excelente trabajo, Paula!";
+        message.textContent = `Respondiste correctamente ${correctCount} de ${total} preguntas. ¡Vas súper preparada para 5° básico, Paula!`;
+      } else if (grade >= 4.0) {
+        circle.className = "w-32 h-32 rounded-3xl flex flex-col items-center justify-center border-4 shadow-inner bg-sky-50 border-sky-400 text-sky-700";
+        headline.textContent = "¡Muy buen esfuerzo, Paula!";
+        message.textContent = `Lograste ${correctCount} de ${total} respuestas correctas. Revisa abajo las explicaciones para seguir sumando puntos.`;
+      } else {
+        circle.className = "w-32 h-32 rounded-3xl flex flex-col items-center justify-center border-4 shadow-inner bg-amber-50 border-amber-400 text-amber-700";
+        headline.textContent = "¡Buen repaso de práctica, Paula!";
+        message.textContent = `Acertaste ${correctCount} de ${total}. Lee con calma las explicaciones de abajo y vuelve a intentarlo, ¡tú puedes!`;
+      }
+
+      // Filtros de revisión
+      const filterAllBtn = document.getElementById("filterAllBtn");
+      if (filterAllBtn) {
+        filterAllBtn.textContent = `Todas (${total})`;
+      }
+
+      // Mostrar primero las incorrectas si existen
+      reviewFilter = wrongCount > 0 ? "wrong" : "all";
+      updateFilterButtons();
+      renderReviewCards();
+      switchView("viewResults");
+    }
+
+    function updateFilterButtons() {
+      const btnWrong = document.getElementById("filterWrongBtn");
+      const btnAll = document.getElementById("filterAllBtn");
+      if (!btnWrong || !btnAll) return;
+
+      if (reviewFilter === "wrong") {
+        btnWrong.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
+        btnAll.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-800 transition-all";
+      } else {
+        btnAll.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
+        btnWrong.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-800 transition-all";
+      }
+    }
+
+    function renderReviewCards() {
+      const container = document.getElementById("reviewListContainer");
+      container.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      let visibleCount = 0;
+
+      activeQuestions.forEach((q, idx) => {
+        const selectedIdx = userSelections[idx];
+        const isCorrect = selectedIdx === q.correctIndex;
+
+        if (reviewFilter === "wrong" && isCorrect) return;
+        visibleCount++;
+
+        const card = document.createElement("div");
+        card.className = `p-5 rounded-2xl border-2 space-y-3.5 ${
+          isCorrect ? "border-emerald-200 bg-emerald-50/30" : "border-rose-200 bg-rose-50/30"
+        }`;
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">
+              Pregunta ${idx + 1} • ${q.topic || q.subjectName}
+            </span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${
+              isCorrect ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+            }">
+              ${isCorrect ? "Correcta" : "Incorrecta"}
+            </span>
+          </div>
+
+          <p class="text-base font-bold text-slate-800 whitespace-pre-line">${q.question}</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+            <div class="p-3 rounded-xl border ${
+              isCorrect
+                ? "bg-emerald-100/70 border-emerald-300 text-emerald-950"
+                : "bg-rose-100/70 border-rose-300 text-rose-950"
+            }">
+              <span class="block text-xs font-bold uppercase opacity-75 mb-0.5">Tu respuesta:</span>
+              <span class="font-semibold">${selectedIdx !== null ? `${letters[selectedIdx]}) ${q.options[selectedIdx]}` : "Sin responder"}</span>
+            </div>
+
+            ${
+              !isCorrect
+                ? `<div class="p-3 rounded-xl border bg-emerald-100/80 border-emerald-300 text-emerald-950">
+                    <span class="block text-xs font-bold uppercase opacity-75 mb-0.5">Respuesta correcta:</span>
+                    <span class="font-semibold">${letters[q.correctIndex]}) ${q.options[q.correctIndex]}</span>
+                  </div>`
+                : ""
+            }
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-indigo-100 flex items-start gap-3">
+            <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 font-extrabold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
+              ?
+            </span>
+            <div class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              <strong class="text-indigo-800 block mb-0.5">¿Por qué?</strong>
+              ${q.explanation}
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      if (visibleCount === 0 && reviewFilter === "wrong") {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <p class="text-base font-bold text-emerald-800">¡Felicitaciones, Paula! No tuviste ninguna respuesta incorrecta.</p>
+            <p class="text-xs text-emerald-700 mt-1">Puedes presionar "Todas (${activeQuestions.length})" arriba si quieres leer las explicaciones de todas tus preguntas.</p>
+          </div>
+        `;
+      }
+    }
+
+    // ============================================================================
+    // HISTORIAL EN LOCALSTORAGE Y MODALES PERSONALIZADOS
+    // ============================================================================
+    function saveResultToHistory(entry) {
+      try {
+        const current = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        current.unshift(entry);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(current.slice(0, 10)));
+      } catch (err) {
+        // Ignorar si almacenamiento local está restringido
+      }
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById("historyContainer");
+      const clearBtn = document.getElementById("btnClearHistory");
+
+      try {
+        const items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+        if (items.length === 0) {
+          clearBtn.classList.add("hidden");
+          container.innerHTML = `
+            <p class="text-xs sm:text-sm text-slate-400 italic py-2">
+              Aún no hay cuestionarios terminados. ¡Elige una materia arriba, Paula, y comienza tu primer repaso!
+            </p>
+          `;
+          return;
+        }
+
+        clearBtn.classList.remove("hidden");
+        container.innerHTML = items
+          .map((item) => {
+            const numericGrade = parseFloat(item.grade);
+            const pillClass =
+              numericGrade >= 6.0
+                ? "bg-emerald-100 text-emerald-800"
+                : numericGrade >= 4.0
+                ? "bg-sky-100 text-sky-800"
+                : "bg-amber-100 text-amber-800";
+
+            return `
+              <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <div>
+                  <p class="text-sm font-bold text-slate-800">${item.subject}</p>
+                  <p class="text-xs text-slate-500">${item.date} • ${item.correct} de ${item.total} correctas</p>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl text-sm font-extrabold ${pillClass}">
+                  Nota ${item.grade}
+                </span>
+              </div>
+            `;
+          })
+          .join("");
+      } catch (err) {
+        container.innerHTML = "";
+      }
+    }
+
+    function showCustomModal({ title, htmlContent, confirmText = "Entendido", cancelText = null, onConfirm = null, isDanger = false }) {
+      const overlay = document.getElementById("modalOverlay");
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = htmlContent;
+
+      const actions = document.getElementById("modalActions");
+      actions.innerHTML = "";
+
+      if (cancelText) {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition-colors";
+        cancelBtn.textContent = cancelText;
+        cancelBtn.onclick = () => overlay.classList.add("hidden");
+        actions.appendChild(cancelBtn);
+      }
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className = `px-5 py-2.5 rounded-2xl text-white font-bold text-sm transition-colors ${
+        isDanger ? "bg-rose-600 hover:bg-rose-700" : "bg-indigo-600 hover:bg-indigo-700"
+      }`;
+      confirmBtn.textContent = confirmText;
+      confirmBtn.onclick = () => {
+        overlay.classList.add("hidden");
+        if (typeof onConfirm === "function") onConfirm();
+      };
+      actions.appendChild(confirmBtn);
+
+      overlay.classList.remove("hidden");
+    }
+
+    function updateOnlineStatusUI() {
+      const badge = document.getElementById("connectionBadge");
+      const text = document.getElementById("connectionText");
+      if (!navigator.onLine) {
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200";
+        text.textContent = "Sin internet (Activo 100%)";
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+        text.textContent = "Listo sin internet";
+      }
+    }
+
+    // ============================================================================
+    // INICIALIZACIÓN DE EVENTOS AL CARGAR EL DOCUMENTO
+    // ============================================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      // Seleccionar Historia por defecto
+      handleSubjectSelection("historia");
+      renderHistoryList();
+      updateOnlineStatusUI();
+
+      window.addEventListener("online", updateOnlineStatusUI);
+      window.addEventListener("offline", updateOnlineStatusUI);
+
+      // Botones de selección de materia
+      document.querySelectorAll(".subject-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          handleSubjectSelection(btn.getAttribute("data-subject"));
+        });
+      });
+
+      // Botón iniciar cuestionario
+      document.getElementById("btnStartQuiz").addEventListener("click", startQuiz);
+
+      // Eventos del Analizador de PDF Offline
+      document.getElementById("pdfFileInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        loadedPdfFile = file || null;
+        document.getElementById("btnAnalyzePdf").disabled = !loadedPdfFile;
+        document.getElementById("pdfResultPanel").classList.add("hidden");
+      });
+
+      document.getElementById("btnAnalyzePdf").addEventListener("click", processUploadedPdf);
+
+      document.getElementById("btnStartPdfQuiz").addEventListener("click", () => {
+        if (generatedPdfQuestions.length === 0) return;
+        selectedSubject = "pdf";
+        startQuiz();
+      });
+
+      // Navegación dentro del cuestionario
+      document.getElementById("btnPrevQuestion").addEventListener("click", () => {
+        if (currentIndex > 0) {
+          currentIndex--;
+          renderCurrentQuestion();
+        }
+      });
+
+      document.getElementById("btnNextQuestion").addEventListener("click", () => {
+        if (userSelections[currentIndex] === null) {
+          document.getElementById("quizValidationHint").classList.remove("hidden");
+          return;
+        }
+        if (currentIndex < activeQuestions.length - 1) {
+          currentIndex++;
+          renderCurrentQuestion();
+        } else {
+          finishQuiz();
+        }
+      });
+
+      // Salir del cuestionario en curso
+      document.getElementById("btnQuitQuiz").addEventListener("click", () => {
+        showCustomModal({
+          title: "¿Salir del cuestionario?",
+          htmlContent: "<p>Si sales ahora se perderá el progreso de estas 15 preguntas.</p>",
+          confirmText: "Sí, salir",
+          cancelText: "Seguir respondiendo",
+          isDanger: true,
+          onConfirm: () => {
+            renderHistoryList();
+            switchView("viewHome");
+          }
+        });
+      });
+
+      // Logo superior para volver al inicio
+      document.getElementById("btnHomeLogo").addEventListener("click", () => {
+        renderHistoryList();
+        switchView("viewHome");
+      });
+
+      // Botones de vista de resultados
+      document.getElementById("btnRetrySameSubject").addEventListener("click", startQuiz);
+      document.getElementById("btnBackToHome").addEventListener("click", () => {
+        renderHistoryList();
+        switchView("viewHome");
+      });
+
+      document.getElementById("filterWrongBtn").addEventListener("click", () => {
+        reviewFilter = "wrong";
+        updateFilterButtons();
+        renderReviewCards();
+      });
+
+      document.getElementById("filterAllBtn").addEventListener("click", () => {
+        reviewFilter = "all";
+        updateFilterButtons();
+        renderReviewCards();
+      });
+
+      // Borrar historial
+      document.getElementById("btnClearHistory").addEventListener("click", () => {
+        showCustomModal({
+          title: "¿Borrar historial de notas?",
+          htmlContent: "<p>Se eliminarán todas las notas guardadas en este dispositivo.</p>",
+          confirmText: "Borrar historial",
+          cancelText: "Cancelar",
+          isDanger: true,
+          onConfirm: () => {
+            try {
+              localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {}
+            renderHistoryList();
+          }
+        });
+      });
+
+      // Ayuda modo offline
+      document.getElementById("btnOfflineHelp").addEventListener("click", () => {
+        showCustomModal({
+          title: "Uso 100% sin internet",
+          htmlContent: `
+            <p>Esta aplicación tiene todo su banco de preguntas de <strong>4° Básico (Chile)</strong> y su generador matemático guardados dentro de este mismo archivo.</p>
+            <p><strong>¿Cómo usarla en vacaciones sin Wi-Fi?</strong></p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li>Guarda este archivo HTML en la tablet, teléfono o computador de tu hija y ábrelo con Chrome, Safari o Edge.</li>
+              <li>En el menú del navegador puedes tocar <strong>"Agregar a pantalla de inicio"</strong> para que quede con icono directo como una app.</li>
+              <li>Funciona igual de rápido en la playa, el campo o en viaje sin señal.</li>
+            </ul>
+          `,
+          confirmText: "Entendido"
+        });
+      });
+
+      document.getElementById("modalCloseBtn").addEventListener("click", () => {
+        document.getElementById("modalOverlay").classList.add("hidden");
+      });
+    });
+  </script>
+</body>
+</html>
