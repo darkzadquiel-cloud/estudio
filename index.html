@@ -17,7 +17,6 @@
       --indigo-50: #EEF2FF;
       --indigo-100: #E0E7FF;
       --indigo-200: #C7D2FE;
-      --indigo-300: #A5B4FC;
       --indigo-400: #818CF8;
       --indigo-500: #6366F1;
       --indigo-600: #4F46E5;
@@ -38,7 +37,6 @@
       --slate-600: #475569;
       --slate-700: #334155;
       --slate-800: #1E293B;
-      --slate-900: #0F172A;
 
       --amber-50: #FFFBEB;
       --amber-100: #FEF3C7;
@@ -62,7 +60,6 @@
       --emerald-100: #D1FAE5;
       --emerald-200: #A7F3D0;
       --emerald-300: #6EE7B7;
-      --emerald-400: #34D399;
       --emerald-500: #10B981;
       --emerald-600: #059669;
       --emerald-700: #047857;
@@ -78,9 +75,6 @@
       --rose-800: #9F1239;
       --rose-950: #4C0519;
 
-      --radius-lg: 0.75rem;
-      --radius-xl: 1rem;
-      --radius-2xl: 1.25rem;
       --radius-3xl: 1.5rem;
       --radius-full: 9999px;
       --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
@@ -815,6 +809,17 @@
       background: #FFFFFF;
     }
 
+    .visual-img {
+      width: 100%;
+      max-width: 24rem;
+      max-height: 15rem;
+      object-fit: cover;
+      border-radius: 0.75rem;
+      border: 1px solid var(--slate-200);
+      background: #FFFFFF;
+      box-shadow: var(--shadow-sm);
+    }
+
     .visual-caption {
       font-size: 0.75rem;
       font-weight: 700;
@@ -1532,7 +1537,7 @@
         </div>
 
         <div class="result-actions">
-          <button type="button" onclick="repeatSameSubject()" class="btn-primary">Hacer otro cuestionario de esta materia</button>
+          <button type="button" onclick="startQuiz()" class="btn-primary">Hacer otro cuestionario de esta materia</button>
           <button type="button" onclick="goHome()" class="btn-secondary">Elegir otra materia</button>
         </div>
       </div>
@@ -1671,32 +1676,7 @@
 
       if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
         try {
-          const swCode = `
-            const CACHE_NAME = 'repaso-paula-offline-v2';
-            self.addEventListener('install', () => {
-              self.skipWaiting();
-            });
-            self.addEventListener('activate', (event) => {
-              event.waitUntil(self.clients.claim());
-            });
-            self.addEventListener('fetch', (event) => {
-              if (event.request.method !== 'GET') return;
-              event.respondWith(
-                caches.match(event.request).then((cached) => {
-                  if (cached) return cached;
-                  return fetch(event.request).then((response) => {
-                    if (!response || response.status !== 200) return response;
-                    const copy = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-                    return response;
-                  }).catch(() => cached);
-                })
-              );
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: "application/javascript" });
-          const swUrl = URL.createObjectURL(swBlob);
-          navigator.serviceWorker.register(swUrl).catch(() => {});
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
         } catch (e) {}
       }
     }
@@ -1708,17 +1688,43 @@
 
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
+      try { localStorage.setItem("repaso_paula_installed", "true"); } catch (e) {}
       const btn = document.getElementById("btn-install-app");
       if (btn) {
-        btn.innerHTML = `<span>¡App Instalada!</span>`;
-        btn.classList.add("installed");
+        btn.classList.add("hidden");
       }
     });
+
+    function markAppAsInstalledAndHide() {
+      try { localStorage.setItem("repaso_paula_installed", "true"); } catch (e) {}
+      const btn = document.getElementById("btn-install-app");
+      if (btn) btn.classList.add("hidden");
+      closeModal();
+    }
+
+    function hideInstallButtonIfStandalone() {
+      let alreadyMarked = false;
+      try { alreadyMarked = localStorage.getItem("repaso_paula_installed") === "true"; } catch (e) {}
+
+      const isStandalone =
+        alreadyMarked ||
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.matchMedia("(display-mode: minimal-ui)").matches ||
+        window.navigator.standalone === true;
+      if (isStandalone) {
+        const btn = document.getElementById("btn-install-app");
+        if (btn) btn.classList.add("hidden");
+      }
+    }
 
     function handleInstallClick() {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
-        deferredInstallPrompt.userChoice.then(() => {
+        deferredInstallPrompt.userChoice.then((choice) => {
+          if (choice && choice.outcome === "accepted") {
+            markAppAsInstalledAndHide();
+          }
           deferredInstallPrompt = null;
         });
       } else {
@@ -1737,7 +1743,8 @@
             <strong>En PC o Mac (Chrome/Edge):</strong><br>
             Si la abriste como archivo local (<code>file://</code>), guárdala en el escritorio y ábrela con doble clic aunque no tengas Wi-Fi.
           </div>`,
-          `<button type="button" onclick="closeModal()" class="btn-primary">¡Entendido!</button>`
+          `<button type="button" onclick="markAppAsInstalledAndHide()" class="btn-secondary">Ya la instalé (ocultar botón)</button>
+           <button type="button" onclick="closeModal()" class="btn-primary">¡Entendido!</button>`
         );
       }
     }
@@ -2733,46 +2740,177 @@
       const topicOnly = (q.topic || "").toLowerCase();
 
       if (subjectKey === "historia") {
+        // --- Civilizaciones Maya y Azteca ---
+        if (questionOnly.includes("mesoamérica") || questionOnly.includes("en qué región de américa se desarrollaron")) {
+          return { img: "./img/historia/mesoamerica.webp", type: "pyramid", caption: "Mesoamérica: región de Mayas y Aztecas" };
+        }
+        if (questionOnly.includes("chichén") || questionOnly.includes("kukulcán") || questionOnly.includes("pirámide")) {
+          return { img: "./img/historia/chichen-itza.webp", type: "pyramid", caption: "Pirámide de Chichén Itzá (Mayas)" };
+        }
+        if (questionOnly.includes("chinampa")) {
+          return { img: "./img/historia/chinampas.webp", type: "chinampas", caption: "Chinampas aztecas en el lago" };
+        }
+        if (questionOnly.includes("tenochtitlán") || questionOnly.includes("texcoco") || questionOnly.includes("tlatoani")) {
+          return { img: "./img/historia/tenochtitlan.webp", type: "chinampas", caption: "Tenochtitlán, capital azteca" };
+        }
+        if (questionOnly.includes("tala y roza") || questionOnly.includes("cultivaban los mayas")) {
+          return { img: "./img/historia/tala-roza.webp", type: "pyramid", caption: "Sistema agrícola de tala y roza" };
+        }
+        if (questionOnly.includes("maíz")) {
+          return { img: "./img/historia/maiz.webp", type: "pyramid", caption: "El maíz, alimento sagrado" };
+        }
+        if (questionOnly.includes("cacao")) {
+          return { img: "./img/historia/cacao.webp", type: "pyramid", caption: "Semillas de cacao" };
+        }
+        if (questionOnly.includes("códice") || questionOnly.includes("escritura maya")) {
+          return { img: "./img/historia/codices.webp", type: "pyramid", caption: "Códices antiguos" };
+        }
+        if (questionOnly.includes("juego de pelota")) {
+          return { img: "./img/historia/juego-pelota.webp", type: "pyramid", caption: "Juego de pelota ceremonial" };
+        }
+        if (questionOnly.includes("calendario") || questionOnly.includes("astrónomos")) {
+          return { img: "./img/historia/calendario-maya.webp", type: "pyramid", caption: "Calendario y astronomía maya" };
+        }
+        if (topicOnly.includes("maya") || questionOnly.includes("halach uinic")) {
+          return { img: "./img/historia/chichen-itza.webp", type: "pyramid", caption: "Civilizaciones Maya y Azteca" };
+        }
+
+        // --- Geografía de América y Mapas ---
         if (questionOnly.includes("rosa de los vientos") || questionOnly.includes("puntos cardinales") || (questionOnly.includes("herramienta") && questionOnly.includes("mapa"))) {
-          return { type: "compass", caption: "Rosa de los vientos — Puntos cardinales" };
+          return { img: "./img/historia/rosa-vientos.webp", type: "compass", caption: "Rosa de los vientos — Puntos cardinales" };
         }
-        if (topicOnly.includes("derecho") || questionOnly.includes("derecho") || questionOnly.includes("deber") || questionOnly.includes("onu") || questionOnly.includes("bien común")) {
-          return { type: "childRights", caption: "Derechos y deberes de niños y niñas" };
+        if (questionOnly.includes("mapa") && questionOnly.includes("político")) {
+          return { img: "./img/historia/mapa-politico.webp", type: "americasMap", caption: "Mapa político" };
         }
-        if (topicOnly.includes("política") || questionOnly.includes("la moneda") || questionOnly.includes("congreso") || questionOnly.includes("presidente") || questionOnly.includes("alcalde") || questionOnly.includes("ministro") || questionOnly.includes("constitución") || questionOnly.includes("voto") || questionOnly.includes("servel") || questionOnly.includes("democr")) {
-          return { type: "democracy", caption: "Instituciones y participación democrática en Chile" };
-        }
-        if (questionOnly.includes("chinampa") || questionOnly.includes("texcoco") || questionOnly.includes("tenochtitlán") || questionOnly.includes("tlatoani")) {
-          return { type: "chinampas", caption: "Vida cotidiana y cultivo en el lago Texcoco (Aztecas)" };
-        }
-        if (topicOnly.includes("maya") || questionOnly.includes("chichén") || questionOnly.includes("pirámide") || questionOnly.includes("kukulcán") || questionOnly.includes("halach uinic") || questionOnly.includes("códice") || questionOnly.includes("mesoamérica")) {
-          return { type: "pyramid", caption: "Arquitectura y cultura mesoamericana" };
+        if (questionOnly.includes("mapa") && questionOnly.includes("físico")) {
+          return { img: "./img/historia/mapa-fisico.webp", type: "americasMap", caption: "Mapa físico" };
         }
         if (questionOnly.includes("ecuador") || questionOnly.includes("hemisferio") || questionOnly.includes("trópico") || questionOnly.includes("línea imaginaria")) {
-          return { type: "globe", caption: "Globo terráqueo y líneas imaginarias" };
+          return { img: "./img/historia/globo-ecuador.webp", type: "globe", caption: "Globo terráqueo y líneas imaginarias" };
         }
-        if (topicOnly.includes("recurso") || questionOnly.includes("renovable") || questionOnly.includes("cobre") || questionOnly.includes("litio") || questionOnly.includes("petróleo") || questionOnly.includes("silvicultura") || questionOnly.includes("agricultura") || questionOnly.includes("ganadería") || questionOnly.includes("energía")) {
-          return { type: "resources", caption: "Recursos naturales renovables y no renovables" };
+        if (questionOnly.includes("andes") || questionOnly.includes("cordillera")) {
+          return { img: "./img/historia/cordillera-andes.webp", type: "americasMap", caption: "Cordillera de los Andes" };
         }
-        if (questionOnly.includes("chile") && (questionOnly.includes("límite") || questionOnly.includes("limitan") || questionOnly.includes("economía") || questionOnly.includes("desierto") || questionOnly.includes("norte") || questionOnly.includes("sur"))) {
-          return { type: "chileMap", caption: "Esquema geográfico de Chile" };
+        if (questionOnly.includes("atacama") || questionOnly.includes("desierto")) {
+          return { img: "./img/historia/desierto-atacama.webp", type: "chileMap", caption: "Desierto de Atacama" };
+        }
+        if (questionOnly.includes("amazonas") || questionOnly.includes("selva")) {
+          return { img: "./img/historia/selva-amazonas.webp", type: "americasMap", caption: "Selva Amazónica" };
+        }
+        if (questionOnly.includes("pampa") || questionOnly.includes("llanura")) {
+          return { img: "./img/historia/pampa.webp", type: "americasMap", caption: "Pampas y praderas" };
+        }
+        if (questionOnly.includes("polar") || questionOnly.includes("zona fría")) {
+          return { img: "./img/historia/zona-polar.webp", type: "americasMap", caption: "Zona fría o polar" };
+        }
+        if (questionOnly.includes("chile") && (questionOnly.includes("límite") || questionOnly.includes("limitan") || questionOnly.includes("economía") || questionOnly.includes("norte") || questionOnly.includes("sur"))) {
+          return { img: "./img/historia/mapa-chile.webp", type: "chileMap", caption: "Esquema geográfico de Chile" };
         }
         if (questionOnly.includes("américa") || questionOnly.includes("brasil") || questionOnly.includes("canadá") || questionOnly.includes("océano")) {
-          return { type: "americasMap", caption: "Esquema del continente americano y sus océanos" };
+          return { img: "./img/historia/mapa-america.webp", type: "americasMap", caption: "Continente americano y sus océanos" };
+        }
+
+        // --- Recursos Naturales ---
+        if (questionOnly.includes("solar") || questionOnly.includes("eólica") || questionOnly.includes("limpia")) {
+          return { img: "./img/historia/energia-solar-eolica.webp", type: "resources", caption: "Energías limpias y renovables" };
+        }
+        if (questionOnly.includes("3 r") || questionOnly.includes("reciclar") || questionOnly.includes("reutilizar")) {
+          return { img: "./img/historia/tres-r.webp", type: "resources", caption: "Las 3 R: Reducir, Reutilizar y Reciclar" };
+        }
+        if (questionOnly.includes("silvicultura") || questionOnly.includes("reforestar") || questionOnly.includes("bosque")) {
+          return { img: "./img/historia/silvicultura.webp", type: "resources", caption: "Silvicultura y cuidado de bosques" };
+        }
+        if (questionOnly.includes("agricultura")) {
+          return { img: "./img/historia/agricultura.webp", type: "resources", caption: "Agricultura" };
+        }
+        if (questionOnly.includes("ganadería")) {
+          return { img: "./img/historia/ganaderia.webp", type: "resources", caption: "Ganadería" };
+        }
+        if (questionOnly.includes("cobre") || questionOnly.includes("litio") || questionOnly.includes("minería")) {
+          return { img: "./img/historia/mineria-cobre.webp", type: "resources", caption: "Minería en Chile" };
+        }
+        if (questionOnly.includes("no renovable") || questionOnly.includes("petróleo") || questionOnly.includes("carbón")) {
+          return { img: "./img/historia/recursos-no-renovables.webp", type: "resources", caption: "Recursos no renovables" };
+        }
+        if (topicOnly.includes("recurso") || questionOnly.includes("renovable")) {
+          return { img: "./img/historia/recursos-renovables.webp", type: "resources", caption: "Recursos naturales renovables" };
+        }
+
+        // --- Organización Política de Chile ---
+        if (questionOnly.includes("la moneda") || questionOnly.includes("presidente")) {
+          return { img: "./img/historia/palacio-moneda.webp", type: "democracy", caption: "Palacio de La Moneda" };
+        }
+        if (questionOnly.includes("congreso") || questionOnly.includes("valparaíso") || questionOnly.includes("senado") || questionOnly.includes("diputado")) {
+          return { img: "./img/historia/congreso-valparaiso.webp", type: "democracy", caption: "Congreso Nacional en Valparaíso" };
+        }
+        if (questionOnly.includes("constitución")) {
+          return { img: "./img/historia/constitucion.webp", type: "democracy", caption: "Constitución Política de Chile" };
+        }
+        if (topicOnly.includes("política") || questionOnly.includes("voto") || questionOnly.includes("servel") || questionOnly.includes("democr") || questionOnly.includes("alcalde") || questionOnly.includes("ministro")) {
+          return { img: "./img/historia/voto-secreto.webp", type: "democracy", caption: "Participación democrática en Chile" };
+        }
+
+        // --- Derechos y Deberes ---
+        if (questionOnly.includes("educación") || questionOnly.includes("escuela") || questionOnly.includes("sala")) {
+          return { img: "./img/historia/educacion.webp", type: "childRights", caption: "Derecho a la educación" };
+        }
+        if (topicOnly.includes("derecho") || questionOnly.includes("derecho") || questionOnly.includes("deber") || questionOnly.includes("onu") || questionOnly.includes("bien común")) {
+          return { img: "./img/historia/derechos-nino.webp", type: "childRights", caption: "Derechos y deberes de niños y niñas" };
         }
       }
 
       if (subjectKey === "ingles") {
-        if (questionOnly.includes("under") || questionOnly.includes("debajo")) return { type: "prepositions", mode: "under", caption: "Preposition: UNDER" };
-        if (questionOnly.includes("in ") || questionOnly.includes("dentro")) return { type: "prepositions", mode: "in", caption: "Preposition: IN" };
-        if (questionOnly.includes("next to") || questionOnly.includes("al lado")) return { type: "prepositions", mode: "next", caption: "Preposition: NEXT TO" };
-        if (questionOnly.includes(" on ") || questionOnly.includes("encima")) return { type: "prepositions", mode: "on", caption: "Preposition: ON" };
-        if (questionOnly.includes("sunny") || questionOnly.includes("rainy") || questionOnly.includes("weather") || questionOnly.includes("cold")) {
-          return { type: "weather", caption: "Weather vocabulary" };
-        }
-        if (questionOnly.includes("bedroom") || questionOnly.includes("kitchen") || questionOnly.includes("bathroom") || questionOnly.includes("house")) {
-          return { type: "house", caption: "Parts of the house" };
-        }
+        // --- Animals ---
+        if (questionOnly.includes("octopus") || questionOnly.includes("eight arms")) return { img: "./img/ingles/octopus.webp", caption: "Octopus" };
+        if (questionOnly.includes("elephant")) return { img: "./img/ingles/elephant.webp", caption: "Elephant" };
+        if (questionOnly.includes("giraffe") || questionOnly.includes("long neck")) return { img: "./img/ingles/giraffe.webp", caption: "Giraffe" };
+        if (questionOnly.includes("penguin")) return { img: "./img/ingles/penguin.webp", caption: "Penguin" };
+        if (questionOnly.includes("whale") || questionOnly.includes("biggest mammal")) return { img: "./img/ingles/whale.webp", caption: "Whale" };
+        if (questionOnly.includes("zebra") || questionOnly.includes("stripes")) return { img: "./img/ingles/zebra.webp", caption: "Zebra" };
+        if (questionOnly.includes("lion") || questionOnly.includes("king of the jungle")) return { img: "./img/ingles/lion.webp", caption: "Lion" };
+        if (questionOnly.includes("cow") || questionOnly.includes("gives us milk")) return { img: "./img/ingles/cow.webp", caption: "Cow" };
+        if (questionOnly.includes("frog")) return { img: "./img/ingles/frog.webp", caption: "Frog" };
+
+        // --- House ---
+        if (questionOnly.includes("bedroom") || questionOnly.includes("sleep at night")) return { img: "./img/ingles/bedroom.webp", type: "house", caption: "Bedroom" };
+        if (questionOnly.includes("kitchen") || questionOnly.includes("cook breakfast") || questionOnly.includes("fridge") || questionOnly.includes("refrigerator")) return { img: "./img/ingles/kitchen.webp", type: "house", caption: "Kitchen" };
+        if (questionOnly.includes("bathroom") || questionOnly.includes("brush your teeth") || questionOnly.includes("mirror")) return { img: "./img/ingles/bathroom.webp", type: "house", caption: "Bathroom" };
+        if (questionOnly.includes("living room") || questionOnly.includes("sofa")) return { img: "./img/ingles/living-room.webp", type: "house", caption: "Living room" };
+        if (questionOnly.includes("garden") || questionOnly.includes("flowers and trees")) return { img: "./img/ingles/garden.webp", type: "house", caption: "Garden" };
+
+        // --- Clothes ---
+        if (questionOnly.includes("coat") || questionOnly.includes("scarf")) return { img: "./img/ingles/coat-scarf.webp", caption: "Coat and scarf" };
+        if (questionOnly.includes("sunglasses")) return { img: "./img/ingles/sunglasses.webp", caption: "Sunglasses" };
+
+        // --- Food ---
+        if (questionOnly.includes("strawberry") || questionOnly.includes("fruit")) return { img: "./img/ingles/strawberry.webp", caption: "Strawberry" };
+        if (questionOnly.includes("carrot")) return { img: "./img/ingles/carrot.webp", caption: "Carrot" };
+        if (questionOnly.includes("apple")) return { img: "./img/ingles/apple.webp", caption: "Apple" };
+        if (questionOnly.includes("banana")) return { img: "./img/ingles/banana.webp", caption: "Banana" };
+        if (questionOnly.includes("bread")) return { img: "./img/ingles/bread.webp", caption: "Bread" };
+        if (questionOnly.includes("milk")) return { img: "./img/ingles/milk.webp", caption: "Milk" };
+
+        // --- Professions ---
+        if (questionOnly.includes("doctor") || questionOnly.includes("hospital")) return { img: "./img/ingles/doctor.webp", caption: "Doctor" };
+        if (questionOnly.includes("firefighter") || questionOnly.includes("puts out fires")) return { img: "./img/ingles/firefighter.webp", caption: "Firefighter" };
+        if (questionOnly.includes("teacher") || questionOnly.includes("teaches students")) return { img: "./img/ingles/teacher.webp", caption: "Teacher" };
+
+        // --- Weather & Seasons ---
+        if (questionOnly.includes("winter") || questionOnly.includes("cold and snowy")) return { img: "./img/ingles/winter-cold.webp", type: "weather", caption: "Winter / Cold" };
+        if (questionOnly.includes("summer") || questionOnly.includes("christmas and summer")) return { img: "./img/ingles/summer.webp", type: "weather", caption: "Summer" };
+        if (questionOnly.includes("rainy") || questionOnly.includes("dark clouds")) return { img: "./img/ingles/rainy.webp", type: "weather", caption: "Rainy" };
+        if (questionOnly.includes("sunny") || questionOnly.includes("weather")) return { img: "./img/ingles/sunny.webp", type: "weather", caption: "Sunny" };
+
+        // --- School ---
+        if (questionOnly.includes("backpack") || questionOnly.includes("school bag")) return { img: "./img/ingles/backpack.webp", caption: "Backpack" };
+        if (questionOnly.includes("scissors") || questionOnly.includes("cut paper")) return { img: "./img/ingles/scissors.webp", caption: "Scissors" };
+        if (questionOnly.includes("ruler") || questionOnly.includes("measure a straight")) return { img: "./img/ingles/ruler.webp", caption: "Ruler" };
+
+        // --- Prepositions ---
+        if (questionOnly.includes("under") || questionOnly.includes("debajo")) return { img: "./img/ingles/preposition-under.webp", type: "prepositions", mode: "under", caption: "Preposition: UNDER" };
+        if (questionOnly.includes("in ") || questionOnly.includes("dentro")) return { img: "./img/ingles/preposition-in.webp", type: "prepositions", mode: "in", caption: "Preposition: IN" };
+        if (questionOnly.includes("next to") || questionOnly.includes("al lado")) return { img: "./img/ingles/preposition-next-to.webp", type: "prepositions", mode: "next", caption: "Preposition: NEXT TO" };
+        if (questionOnly.includes(" on ") || questionOnly.includes("encima")) return { img: "./img/ingles/preposition-on.webp", type: "prepositions", mode: "on", caption: "Preposition: ON" };
       }
       return null;
     }
@@ -2816,6 +2954,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       setupPWA();
+      hideInstallButtonIfStandalone();
       renderHistory();
       updateOfflineStatus();
       window.addEventListener("online", updateOfflineStatus);
@@ -2960,7 +3099,6 @@
       renderQuestion();
     }
 
-    function repeatSameSubject() { startQuiz(); }
     function goHome() { showView("view-home"); renderHistory(); }
 
     function showView(viewId) {
@@ -2983,7 +3121,27 @@
       const visualBox = document.getElementById("question-visual-container");
       if (q.visual) {
         visualBox.classList.remove("hidden");
-        document.getElementById("question-svg-slot").innerHTML = renderVisualSvg(q.visual);
+        const slot = document.getElementById("question-svg-slot");
+        if (q.visual.img) {
+          const fallbackSvg = renderVisualSvg(q.visual);
+          const safeCaption = (q.visual.caption || "Apoyo visual").replace(/"/g, "&quot;");
+          slot.innerHTML = "";
+          const imgEl = document.createElement("img");
+          imgEl.src = q.visual.img;
+          imgEl.alt = safeCaption;
+          imgEl.className = "visual-img";
+          imgEl.onerror = () => {
+            // Si la imagen .webp no existe en esa ruta, usa el SVG de respaldo
+            if (fallbackSvg) {
+              slot.innerHTML = fallbackSvg;
+            } else {
+              visualBox.classList.add("hidden");
+            }
+          };
+          slot.appendChild(imgEl);
+        } else {
+          slot.innerHTML = renderVisualSvg(q.visual);
+        }
         document.getElementById("question-visual-caption").textContent = q.visual.caption || "Apoyo visual";
       } else {
         visualBox.classList.add("hidden");
