@@ -1,4 +1,4 @@
-const CACHE_NAME = 'repaso-paula-offline-v6';
+const CACHE_NAME = 'repaso-paula-offline-v12';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -118,21 +118,16 @@ self.addEventListener('fetch', (event) => {
 
   // Para navegación (abrir la app desde el ícono)
   if (event.request.mode === 'navigate') {
+    // Primero internet (para ver la última versión); sin conexión, la copia guardada
     event.respondWith(
-      caches.match('./index.html').then((cached) => {
-        if (cached) {
-          // Actualiza en segundo plano si hay internet
-          fetch(event.request)
-            .then((response) => {
-              if (response && response.status === 200) {
-                caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', response.clone()));
-              }
-            })
-            .catch(() => {});
-          return cached;
-        }
-        return fetch(event.request).catch(() => caches.match('./index.html'));
-      })
+      fetch(event.request, { cache: 'no-store' })
+        .then((response) => {
+          if (!response || response.status !== 200) return caches.match('./index.html').then((c) => c || response);
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          return response;
+        })
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }
